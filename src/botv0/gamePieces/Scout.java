@@ -36,6 +36,8 @@ public class Scout extends BabyRat {
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(ourRatKing);
         }
+        if(rc.canTurn())
+            rc.turn(dir);
 
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(4);
         for (MapInfo mapInfo : mapInfos) {

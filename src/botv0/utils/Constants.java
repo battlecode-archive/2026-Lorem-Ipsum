@@ -20,7 +20,7 @@ public class Constants {
         Direction.WEST,
     };
 
-    public static final int MAX_SPAWNED_RATS = 10;
+    public static final int MAX_SPAWNED_RATS = 2;
     public static final byte UNKNOWN = 0;
     public static final byte PASSABLE = 1;
     public static final byte BLOCKED = 2;
