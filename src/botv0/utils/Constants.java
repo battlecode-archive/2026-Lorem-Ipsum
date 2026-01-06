@@ -1,4 +1,4 @@
-package botv0.Constants;
+package botv0.utils;
 
 import battlecode.common.Direction;
 

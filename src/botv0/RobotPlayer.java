@@ -3,6 +3,7 @@ package botv0;
 import battlecode.common.*;
 import botv0.gamePieces.GamePiece;
 import botv0.gamePieces.RatKing;
+import botv0.gamePieces.Scout;
 
 public class RobotPlayer {
     static GamePiece thisPiece;
@@ -20,7 +21,7 @@ public class RobotPlayer {
                 thisPiece = new RatKing(rc);
                 break;
             case UnitType.BABY_RAT:
-                break;
+                thisPiece = new Scout(rc);
             default:
                 break;
         }

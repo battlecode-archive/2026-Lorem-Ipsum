@@ -4,7 +4,7 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
 import battlecode.common.MapLocation;
-import botv0.Constants.*;
+import botv0.utils.*;
 
 public class RatKing extends GamePiece {
     int spawned = 0;
