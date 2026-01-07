@@ -5,12 +5,19 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import botv0.utils.Constants;
+import botv0.utils.ReportInfo;
+import botv0.utils.ReportInfo.DecodedObject;
 import botv0.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = 0;
     public MapLocation ourRatKing;
-
+    public MapLocation[] mines = new MapLocation[10];
+    public MapLocation[] catLoc = new MapLocation[10];
+    public MapLocation[] ratKingLoc = new MapLocation[6];
+    int mineI = 0;
+    int catI = 0;
+    int ratKingI = 0;
 
     public byte[] tileState;
 
@@ -18,7 +25,79 @@ public class BabyRat extends GamePiece {
         super(rc);
         int a = rc.getMapWidth() * rc.getMapHeight();
         tileState = new byte[a];
-        ourRatKing = new MapLocation(rc.readSharedArray(0), rc.readSharedArray(1));
+    }
+
+    public void updateSharedInformation() throws GameActionException{
+        ourRatKing = new MapLocation(readArray(0, 6), readArray(6, 6));
+        for(int i = 0; i < 50; i++){
+            if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + i*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE >= 640) break;
+            int info = readArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS+i*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE);
+            DecodedObject a = ReportInfo.decode(info);
+            //System.out.println(Integer.toBinaryString(info));
+            //System.out.println(a.type);
+            if(a.type == 0){
+                break;
+            }else{
+                if(a.type == 1){
+                    //Gold Mine!
+                    boolean exists = false;
+                    for(MapLocation loc: mines){
+                        if (a.loc.equals(loc)){
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if(!exists){
+                        System.out.println("NEW MINE RECIEVED!");
+                        if(mineI<10){
+                            mines[mineI] = a.loc;
+                            mineI += 1;
+                        }else{
+                            System.out.println("Too many mines ts cooked");
+                        }
+                    }
+
+                }else if(a.type == 2){
+                    //Gold Mine!
+                    boolean exists = false;
+                    for(MapLocation loc: catLoc){
+                        if (a.loc.equals(loc)){
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if(!exists){
+                        System.out.println("NEW CAT LOC RECIEVED!");
+                        if(catI<10){
+                            catLoc[catI] = a.loc;
+                            catI += 1;
+                        }else{
+                            System.out.println("Too many cats ts cooked");
+                        }
+                    }
+
+                }else if(a.type == 3){
+                    //Gold Mine!
+                    boolean exists = false;
+                    for(MapLocation loc: ratKingLoc){
+                        if (a.loc.equals(loc)){
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if(!exists){
+                        System.out.println("NEW RAT KING LOC RECIEVED!");
+                        if(ratKingI<6){
+                            ratKingLoc[ratKingI] = a.loc;
+                            ratKingI += 1;
+                        }else{
+                            System.out.println("Too many Rat Kings ts cooked");
+                        }
+                    }
+
+                }
+            }
+        }
     }
 
     public void updateMap() throws GameActionException {

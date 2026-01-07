@@ -37,11 +37,11 @@ public class RobotPlayer {
         while (true) {
 
             try {
-                Direction dir = directions[rng.nextInt(directions.length)];
-                if (rc.canMove(dir)) {
-                    rc.move(dir);
-                }
-            }
+                //Direction dir = directions[rng.nextInt(directions.length)];
+                //if (rc.canMove(dir)) {
+                    //rc.move(dir);
+                //}
+            }/* 
              catch (GameActionException e) {
                 // Oh no! It looks like we did something illegal in the Battlecode world. You should
                 // handle GameActionExceptions judiciously, in case unexpected events occur in the game
@@ -55,7 +55,7 @@ public class RobotPlayer {
                 System.out.println("Exception");
                 e.printStackTrace();
 
-            } finally {
+            } */finally {
                 // Signify we've done everything we want to do, thereby ending our turn.
                 // This will make our code wait until the next turn, and then perform this loop again.
                 Clock.yield();

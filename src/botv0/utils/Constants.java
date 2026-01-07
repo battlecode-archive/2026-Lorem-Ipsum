@@ -25,9 +25,19 @@ public class Constants {
     public static final byte PASSABLE = 1;
     public static final byte BLOCKED = 2;
 
+    public static final byte MAX_RAW_CHEESE = 25;
     public static class BABY_STATES{
         public static final byte SCOUT = 0;
         public static final byte MINE = 1;
         public static final byte RETURN = 2;
+        public static final byte CAT = 3; 
+        public static final byte REPORT = 4;
     }
+
+    public static final byte MAX_RANDOM_SEARCH = 10;
+    public static final byte MAX_REPORTS = 50;
+
+    public static final byte REPORT_BIT_SIZE = 14;
+    public static final byte RAT_KINGS = 1;//only support one rat king for now
+    public  static final byte RAT_KING_BIT_SIZE = 12;
 }
