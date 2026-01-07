@@ -25,7 +25,6 @@ public class Scout extends BabyRat {
         if(rSTATE == Constants.BABY_STATES.SCOUT){
             moveScout();
         }else if(rSTATE == Constants.BABY_STATES.MINE){
-            //hmmmm
             moveToTarget(cheeseTarget);
             if(rc.canPickUpCheese(cheeseTarget)){
                 rc.pickUpCheese(cheeseTarget);
@@ -36,6 +35,7 @@ public class Scout extends BabyRat {
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(ourRatKing);
         }
+
         if(rc.canTurn())
             rc.turn(dir);
 
@@ -49,6 +49,9 @@ public class Scout extends BabyRat {
                     rSTATE = Constants.BABY_STATES.MINE;
                     System.out.println("Switched to MINE state");
                 }
+            }
+            if(mapInfo.hasCheeseMine()){
+                //CHEESE MINE!!!!!!!!!!!!!!!!!!
             }
         }
 

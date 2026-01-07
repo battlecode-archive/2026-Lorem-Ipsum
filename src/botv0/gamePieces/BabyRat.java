@@ -93,11 +93,11 @@ public class BabyRat extends GamePiece {
     boolean clockwise = true;
     Direction bugLastMoveDir = null;
     
-    // Visited array to prevent circles. 
-    // Size 3600 covers a 60x60 map (Utils.idx logic). Adjust if map is larger.
+    // Safety for loops and stuck blobs
     boolean[] bugVisited = new boolean[3601]; 
+    int stuckTurns = 0; // NEW: Counts turns we failed to move
+    MapLocation lastLoc = null; // NEW: To track if we actually moved
 
-    // Tolerance for M-Line. 0 is strict, 1 allows diagonal wiggle room.
     private static final int M_LINE_TOLERANCE = 1;
 
     // ------------------------------------------------------------------------
@@ -106,16 +106,23 @@ public class BabyRat extends GamePiece {
     public void moveToTarget(MapLocation target) throws GameActionException {
         if (currentLocation.equals(target)) return;
 
-        // 0. CLOSE RANGE OVERRIDE (Prevent math errors at dist < 2)
-        if (currentLocation.distanceSquaredTo(target) <= 2) {
-            Direction d = currentLocation.directionTo(target);
-            if (rc.canMove(d)) moveAndUpdate(d);
-            else if (rc.canMove(d.rotateLeft())) moveAndUpdate(d.rotateLeft());
-            else if (rc.canMove(d.rotateRight())) moveAndUpdate(d.rotateRight());
-            return;
+        // 1. STUCK DETECTION (Anti-Blob Logic)
+        if (lastLoc != null && lastLoc.equals(currentLocation)) {
+            stuckTurns++;
+        } else {
+            stuckTurns = 0;
+            lastLoc = currentLocation;
         }
 
-        // 1. STATE RESET Check
+        // If we are stuck in a blob for > 2 turns, move RANDOMLY to break it
+        if (stuckTurns > 2) {
+            if (tryMove(Constants.directions[rng.nextInt(Constants.directions.length)])) {
+                stuckTurns = 0;
+                return; 
+            }
+        }
+
+        // 2. STATE RESET Check
         if (bugTarget == null || !bugTarget.equals(target)) {
             resetBugging(target);
         }
@@ -123,57 +130,57 @@ public class BabyRat extends GamePiece {
         int distToTarget = currentLocation.distanceSquaredTo(target);
         Direction dirToTarget = currentLocation.directionTo(target);
 
-        // 2. DIRECT MODE
+        // 3. CLOSE RANGE (Just step on it)
+        if (distToTarget <= 2) {
+            if (!tryMove(dirToTarget)) {
+                // If blocked by friend, just wait/turn
+                if(rc.canMove(dirToTarget)) rc.move(dirToTarget); 
+            }
+            return;
+        }
+
+        // 4. DIRECT MODE
         if (!isBugging) {
             MapLocation nextStep = currentLocation.add(dirToTarget);
             
-            // Check MAP only (ignore units)
+            // MAP CHECK (Ignore units)
             if (isPassable(nextStep)) {
-                if (rc.canMove(dirToTarget)) {
-                    moveAndUpdate(dirToTarget);
-                } else {
-                    // Path is correct, but blocked by unit. Wait/Turn.
+                // If path is clear of walls, try to move.
+                // tryMove will handle "Unit in the way" by stepping aside.
+                if (!tryMove(dirToTarget)) {
+                    // If we couldn't move even by stepping aside, just turn
                     rc.turn(dirToTarget);
                 }
             } else {
-                // Map is blocked by WALL. Start Bugging.
+                // Hit a wall. Start bugging.
                 startBugging(target);
                 followWall();
             }
             return;
         }
 
-        // 3. BUGGING MODE
+        // 5. BUGGING MODE
         
-        // LOOP CHECK: If we returned to start, the target is unreachable or we need to switch hands.
-        if (currentLocation.equals(bugStartLocation)) {
-            // We wrapped around. Flip direction and try again.
-            // If we already flipped, we are trapped.
-            // For now, just flip and clear history.
-            clockwise = !clockwise;
+        // Loop Check
+        if (currentLocation.equals(bugStartLocation) && stuckTurns == 0) {
+            clockwise = !clockwise; // Flip direction
             java.util.Arrays.fill(bugVisited, false); 
         }
 
-        // EXIT CONDITION: Can we stop bugging?
-        // A. Must be closer than when we started (strict progress)
-        // B. Must be on the M-Line
-        // C. The immediate next step must be passable on the map
+        // Exit Condition (M-Line)
         MapLocation nextDirect = currentLocation.add(dirToTarget);
-        
         if (distToTarget < bugStartDistSq && isPassable(nextDirect)) {
             if (isOnMLine(currentLocation, bugStartLocation, target)) {
-                if (rc.canMove(dirToTarget)) {
+                // Try to exit. Use tryMove to avoid getting blocked by a single friend.
+                if (tryMove(dirToTarget)) {
                     isBugging = false;
-                    moveAndUpdate(dirToTarget);
                 } else {
-                    // Valid exit, but blocked by unit. Wait.
                     rc.turn(dirToTarget);
                 }
                 return;
             }
         }
 
-        // If not exiting, follow the wall
         followWall();
     }
 
@@ -184,44 +191,67 @@ public class BabyRat extends GamePiece {
     private void followWall() throws GameActionException {
         if (bugLastMoveDir == null) bugLastMoveDir = this.dir;
 
-        // Scan logic: Start "behind" us (relative to wall hand) and sweep forward
         Direction tryDir = clockwise 
             ? bugLastMoveDir.rotateLeft().rotateLeft() 
             : bugLastMoveDir.rotateRight().rotateRight();
 
         Direction bestDir = null;
 
+        // Find the "Perfect" Bug Path based on Walls
         for (int i = 0; i < 8; i++) {
             MapLocation loc = currentLocation.add(tryDir);
-            
-            // We check isPassable (Map Walls)
-            // AND we check if we've already visited this spot in this session (Avoid Loops)
             int idx = Utils.idx(loc.x, loc.y, mapHeight);
             
             if (isPassable(loc)) {
-                // This is a candidate, but try to avoid visited tiles if possible
-                // unless it's the only way out (dead end)
                 if (!bugVisited[idx]) {
                     bestDir = tryDir;
                     break;
                 } else if (bestDir == null) {
-                    // Keep this as a backup if we have to backtrack
                     bestDir = tryDir;
                 }
             }
-            
             tryDir = clockwise ? tryDir.rotateRight() : tryDir.rotateLeft();
         }
 
         if (bestDir != null) {
+            // ANTI-BUMPING LOGIC:
+            // 1. Try the perfect direction
             if (rc.canMove(bestDir)) {
                 moveAndUpdate(bestDir);
                 bugLastMoveDir = bestDir;
-            } else {
-                // Correct path, but unit is there. Wait.
-                rc.turn(bestDir);
+            } 
+            // 2. If blocked by friend, try slightly wider (offset 1)
+            // This creates a "double lane" around the wall
+            else {
+                Direction wideDir = clockwise ? bestDir.rotateLeft() : bestDir.rotateRight();
+                if (rc.canMove(wideDir) && isPassable(currentLocation.add(wideDir))) {
+                    moveAndUpdate(wideDir);
+                    // Do NOT update bugLastMoveDir to this wide dir, 
+                    // or we might lose the wall reference. Keep the "ideal" one.
+                    bugLastMoveDir = bestDir; 
+                } else {
+                    // 3. Completely blocked. Wait.
+                    rc.turn(bestDir);
+                }
             }
         }
+    }
+
+    // NEW: Tries center, then left/right. Returns true if moved.
+    private boolean tryMove(Direction d) throws GameActionException {
+        if (rc.canMove(d)) {
+            moveAndUpdate(d);
+            return true;
+        }
+        if (rc.canMove(d.rotateLeft())) {
+            moveAndUpdate(d.rotateLeft());
+            return true;
+        }
+        if (rc.canMove(d.rotateRight())) {
+            moveAndUpdate(d.rotateRight());
+            return true;
+        }
+        return false;
     }
 
     private void resetBugging(MapLocation target) {
@@ -229,8 +259,8 @@ public class BabyRat extends GamePiece {
         isBugging = false;
         bugStartLocation = null;
         bugStartDistSq = Integer.MAX_VALUE;
-        // Clear visited array
         java.util.Arrays.fill(bugVisited, false);
+        stuckTurns = 0;
     }
 
     private void startBugging(MapLocation target) {
@@ -238,9 +268,7 @@ public class BabyRat extends GamePiece {
         bugStartLocation = currentLocation;
         bugStartDistSq = currentLocation.distanceSquaredTo(target);
         bugLastMoveDir = currentLocation.directionTo(target);
-        clockwise = true; // Default to Left-Hand-Rule
-        
-        // Mark start as visited
+        clockwise = true; 
         int idx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
         if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
     }
@@ -249,16 +277,14 @@ public class BabyRat extends GamePiece {
         rc.move(d);
         currentLocation = currentLocation.add(d);
         this.dir = d;
-        rc.turn(d); // Update vision
+        // rc.turn(d); // Optional depending on bytecode
         
-        // Record history if bugging
         if (isBugging) {
             int idx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
             if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
         }
     }
 
-    // Check Map (Terrain) only
     private boolean isPassable(MapLocation loc) {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return false;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
@@ -270,9 +296,7 @@ public class BabyRat extends GamePiece {
         int maxX = Math.max(start.x, end.x);
         int minY = Math.min(start.y, end.y);
         int maxY = Math.max(start.y, end.y);
-        
         if (curr.x < minX || curr.x > maxX || curr.y < minY || curr.y > maxY) return false;
-
         long crossProduct = (long)(curr.y - start.y) * (end.x - start.x) 
                           - (long)(curr.x - start.x) * (end.y - start.y);
         return Math.abs(crossProduct) <= M_LINE_TOLERANCE;
