@@ -1,5 +1,8 @@
 package botv0.gamePieces;
 
+import javax.management.MBeanParameterInfo;
+import javax.swing.plaf.metal.MetalComboBoxUI.MetalPropertyChangeListener;
+
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
@@ -49,16 +52,21 @@ public class RatKing extends GamePiece {
         //rc.writeSharedArray(1, currentLocation.y);
     }
     public void tick() throws GameActionException{
+        MapLocation cat = null;
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         for(RobotInfo bot: nearbyBots){
             if(bot.type == UnitType.CAT){
                 //scouts run
+                cat = bot.location;
                 Direction e = bot.location.directionTo(currentLocation);
                 if(rc.canMove(e)){
                     rc.move(e);
                     currentLocation.add(e);
                 }
             }
+        }
+        if(cat != null && rc.canAttack(cat)){
+            rc.attack(cat);
         }
         
         System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock");
