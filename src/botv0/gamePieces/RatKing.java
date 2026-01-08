@@ -61,6 +61,18 @@ public class RatKing extends GamePiece {
             }
             i++;
         }
+        i = 0; 
+        if(rc.getCurrentRatCost() < Constants.ALLOW_BUILD){
+            while(spawned < Constants.MAX_SPAWNED_RATS && i < 10){
+                Direction newDir = Constants.directions[rng.nextInt(Constants.directions.length)];
+                MapLocation newLoc = currentLoc.translate(newDir.dx*GameConstants.BUILD_DISTANCE_SQUARED, newDir.dy*GameConstants.BUILD_DISTANCE_SQUARED);
+                if(rc.canBuildRat(newLoc)){
+                    rc.buildRat(newLoc);
+                    break;
+                }
+                i++;
+            }
+        }
         Message[] messages = rc.readSqueaks(rc.getRoundNum() -1);
         for(Message message: messages){
             if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE < 640){

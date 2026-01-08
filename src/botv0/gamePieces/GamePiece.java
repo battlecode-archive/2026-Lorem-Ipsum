@@ -6,6 +6,7 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
+import battlecode.common.Team;
 import botv0.utils.Constants;
 import botv0.utils.ReportInfo;
 
@@ -16,6 +17,7 @@ public class GamePiece {
     public Direction dir;
     public int mapHeight;
     public int mapWidth;
+    public Team myTeam;
     GamePiece(RobotController rc) throws GameActionException{
         this.rc = rc;
         currentLocation = rc.getLocation();
@@ -23,6 +25,7 @@ public class GamePiece {
         mapWidth = rc.getMapWidth();
         rng = new Random(rc.getID());
         dir = Constants.directions[rng.nextInt(Constants.directions.length)];
+        myTeam = rc.getTeam();
         rc.turn(dir);
     }
     public void tick() throws GameActionException{

@@ -37,7 +37,15 @@ public class Constants {
     public static final byte MAX_RANDOM_SEARCH = 10;
     public static final byte MAX_REPORTS = 50;
 
-    public static final byte REPORT_BIT_SIZE = 14;
+    public static final byte REPORT_BIT_SIZE = 18;
     public static final byte RAT_KINGS = 1;//only support one rat king for now
     public  static final byte RAT_KING_BIT_SIZE = 12;
+
+    public static final byte SCOUT_CAT_LURE = 10;
+    public static final byte SCOUT_BORDER_DIST = 5;
+    public static final byte SCOUT_TARGET_RESET_TIME = 80;
+    public static final byte SCOUT_TARGET_RESET_LOC = 5;
+
+    public static final byte ALLOW_BUILD = 20;
+
 }

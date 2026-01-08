@@ -16,10 +16,44 @@ public class Scout extends BabyRat {
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
     int reportI = 0;
     MapLocation targLoc;
+    int lastCatSighting = 0;
+    int timeSpentScouting = 0;
+    MapLocation enemySpawn;
 
     public Scout(battlecode.common.RobotController rc) throws GameActionException{
         super(rc);
-        targLoc = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
+        setTarget();
+        enemySpawn = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
+    }
+    public void setTarget(){
+        int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
+
+        switch (side) {
+            case 0: // left
+                targLoc= new MapLocation(
+                    rng.nextInt(Constants.SCOUT_BORDER_DIST),
+                    rng.nextInt(mapHeight)
+                );
+                break;
+            case 1: // right
+                targLoc= new MapLocation(
+                    mapWidth - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST),
+                    rng.nextInt(mapHeight)
+                );
+                break;
+            case 2: // bottom
+                targLoc= new MapLocation(
+                    rng.nextInt(mapWidth),
+                    rng.nextInt(Constants.SCOUT_BORDER_DIST)
+                );
+                break;
+            default: // top
+                targLoc= new MapLocation(
+                    rng.nextInt(mapWidth),
+                    mapHeight - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST)
+                );
+                break;
+        }
     }
 
     public void tick() throws battlecode.common.GameActionException{
@@ -34,6 +68,11 @@ public class Scout extends BabyRat {
         updateMap();
         if(rSTATE == Constants.BABY_STATES.SCOUT){
             moveToTarget(targLoc);
+            timeSpentScouting +=1;
+            if(timeSpentScouting >= Constants.SCOUT_TARGET_RESET_TIME || currentLocation.distanceSquaredTo(targLoc) <= Constants.SCOUT_TARGET_RESET_LOC){
+                timeSpentScouting = 0;
+                setTarget();
+            }
         }else if(rSTATE == Constants.BABY_STATES.MINE){
             moveToTarget(cheeseTarget);
             if(rc.canPickUpCheese(cheeseTarget)){
@@ -45,8 +84,13 @@ public class Scout extends BabyRat {
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(ourRatKing);
         }else if(rSTATE == Constants.BABY_STATES.CAT){
-            //Run?
-            
+            //MOVE TO ENEMY RAT KING
+            moveToTarget(enemySpawn);
+            lastCatSighting +=1;
+            if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
+                lastCatSighting = 0;
+                rSTATE = Constants.BABY_STATES.SCOUT;
+            }
         }else if(rSTATE == Constants.BABY_STATES.REPORT){
             moveToTarget(ourRatKing);
             if(ourRatKing.distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED && reportI != 0){
@@ -105,8 +149,35 @@ public class Scout extends BabyRat {
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         for(RobotInfo bot: nearbyBots){
             if(bot.type == UnitType.CAT){
-                
+                //scouts run
+                rSTATE = Constants.BABY_STATES.CAT;
             }
+            //REPORT
+            /*if(bot.type == UnitType.RAT_KING && bot.getTeam() != myTeam){
+                //ENEMY RAT KING!!!!!!!!!!!!!!!!!!
+                MapLocation theLoc = bot.location;
+                boolean exists = false;
+                for(int i = 0; i < ratKingI; i++){
+                    if(ratKingLoc[i].equals(theLoc)){
+                        exists = true;
+                        break;
+                    }
+                }
+                if(!exists){
+                    if(reportI < Constants.MAX_REPORTS){
+                        rSTATE = Constants.BABY_STATES.REPORT;
+                        ReportInfo report = new ReportInfo();
+                        report.type = 3;
+                        report.loc = theLoc;
+                        report.id = bot.ID;
+                        reports[reportI] = report;
+                        reportI += 1;
+                        System.out.println("New mine found. Switching to REPORT state");
+                    }else{
+                        System.out.println("New mine found, but WAYY too manyr eports");
+                    }
+                }            
+            }*/
         }
     }
     
