@@ -1,4 +1,4 @@
-package botv0.gamePieces;
+package botv0survivor.gamePieces;
 
 import java.util.Random;
 
@@ -7,8 +7,7 @@ import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.Team;
-import botv0.utils.Constants;
-import botv0.utils.ReportInfo;
+import botv0survivor.utils.Constants;
 
 public class GamePiece {
     public RobotController rc;

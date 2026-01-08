@@ -1,4 +1,4 @@
-package botv0.gamePieces;
+package botv0survivor.gamePieces;
 
 import javax.management.MBeanParameterInfo;
 import javax.swing.plaf.metal.MetalComboBoxUI.MetalPropertyChangeListener;
@@ -10,7 +10,7 @@ import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv0.utils.*;
+import botv0survivor.utils.*;
 
 public class RatKing extends GamePiece {
     int spawned = 0;
@@ -69,7 +69,7 @@ public class RatKing extends GamePiece {
             rc.attack(cat);
         }
         
-        System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock");
+        //System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock");
         writeLocation();
         MapLocation currentLoc = rc.getLocation();
         int i = 0; 
@@ -108,14 +108,14 @@ public class RatKing extends GamePiece {
                 }
                 if(!recievedAlready){
                     writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
-                    System.out.println("RECIEVE & STORED REPORT");
+                    //System.out.println("RECIEVE & STORED REPORT");
                     recievedReports[i]=stuff;
                     reportI += 1;
                 }else{
-                    System.out.println("RECIEVED REPORT, DUPLICATE");
+                    //System.out.println("RECIEVED REPORT, DUPLICATE");
                 }
             }else{
-                System.out.println("RECIEVED REPORT, NO SPACE TO WRITE");
+                //System.out.println("RECIEVED REPORT, NO SPACE TO WRITE");
             }
         }
     }

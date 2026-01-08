@@ -1,4 +1,4 @@
-package botv0.gamePieces;
+package botv1fighter.gamePieces;
 
 import javax.swing.plaf.basic.BasicInternalFrameTitlePane.SystemMenuBar;
 
@@ -8,8 +8,8 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv0.utils.Constants;
-import botv0.utils.ReportInfo;
+import botv1fighter.utils.Constants;
+import botv1fighter.utils.ReportInfo;
 public class Scout extends BabyRat {
     int cheeseDistSq = -1;
     MapLocation cheeseTarget;

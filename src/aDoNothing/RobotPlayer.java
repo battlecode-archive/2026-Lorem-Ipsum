@@ -1,4 +1,4 @@
-package yummmy;
+package aDoNothing;
 
 import battlecode.common.*;
 

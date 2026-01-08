@@ -1,4 +1,4 @@
-package botv0.utils;
+package botv1fighter.utils;
 
 import battlecode.common.MapLocation;
 

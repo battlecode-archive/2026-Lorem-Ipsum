@@ -1,9 +1,9 @@
-package botv0;
+package botv0survivor;
 
 import battlecode.common.*;
-import botv0.gamePieces.GamePiece;
-import botv0.gamePieces.RatKing;
-import botv0.gamePieces.Scout;
+import botv0survivor.gamePieces.GamePiece;
+import botv0survivor.gamePieces.RatKing;
+import botv0survivor.gamePieces.Scout;
 
 public class RobotPlayer {
     static GamePiece thisPiece;

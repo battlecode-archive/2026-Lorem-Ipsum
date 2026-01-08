@@ -1,13 +1,13 @@
-package botv0.gamePieces;
+package botv0survivor.gamePieces;
 
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
-import botv0.utils.Constants;
-import botv0.utils.ReportInfo;
-import botv0.utils.ReportInfo.DecodedObject;
-import botv0.utils.Utils;
+import botv0survivor.utils.Constants;
+import botv0survivor.utils.ReportInfo;
+import botv0survivor.utils.ReportInfo.DecodedObject;
+import botv0survivor.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = 0;
@@ -48,12 +48,12 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW MINE RECIEVED!");
+                        //System.out.println("NEW MINE RECIEVED!");
                         if(mineI<10){
                             mines[mineI] = a.loc;
                             mineI += 1;
                         }else{
-                            System.out.println("Too many mines ts cooked");
+                            //System.out.println("Too many mines ts cooked");
                         }
                     }
 
@@ -67,12 +67,12 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW CAT LOC RECIEVED!");
+                        //System.out.println("NEW CAT LOC RECIEVED!");
                         if(catI<10){
                             catLoc[catI] = a.loc;
                             catI += 1;
                         }else{
-                            System.out.println("Too many cats ts cooked");
+                            //System.out.println("Too many cats ts cooked");
                         }
                     }
 
@@ -86,12 +86,12 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW RAT KING LOC RECIEVED!");
+                        //System.out.println("NEW RAT KING LOC RECIEVED!");
                         if(ratKingI<6){
                             ratKingLoc[ratKingI] = a.loc;
                             ratKingI += 1;
                         }else{
-                            System.out.println("Too many Rat Kings ts cooked");
+                            //System.out.println("Too many Rat Kings ts cooked");
                         }
                     }
 

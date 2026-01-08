@@ -1,4 +1,4 @@
-package botv0.utils;
+package botv0survivor.utils;
 
 import battlecode.common.Direction;
 
