@@ -1,12 +1,17 @@
 package botv1fighter;
 
+import java.util.Random;
+
 import battlecode.common.*;
 import botv1fighter.gamePieces.GamePiece;
+import botv1fighter.gamePieces.Miner;
 import botv1fighter.gamePieces.RatKing;
 import botv1fighter.gamePieces.Scout;
+import botv1fighter.utils.Constants;
 
 public class RobotPlayer {
     static GamePiece thisPiece;
+    static int type; //0 = scout, 1 = miner, 2 = soldier
 
     @SuppressWarnings("unused")
     public static void run(RobotController rc) throws GameActionException {
@@ -21,7 +26,18 @@ public class RobotPlayer {
                 thisPiece = new RatKing(rc);
                 break;
             case UnitType.BABY_RAT:
-                thisPiece = new Scout(rc);
+                Random a = new Random(rc.getID());
+                float num = a.nextFloat();
+                if(num < Constants.SCOUT_PROB){
+                    System.out.println("NAA");
+                    thisPiece = new Scout(rc);
+                }else if(num < Constants.SCOUT_PROB + Constants.MINE_PROB){
+                    thisPiece = new Miner(rc);
+                    System.out.println("YA");
+                }else{
+                    //
+                }
+                break;
             default:
                 break;
         }

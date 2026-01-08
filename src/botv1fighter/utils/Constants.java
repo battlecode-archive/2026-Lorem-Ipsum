@@ -48,4 +48,7 @@ public class Constants {
 
     public static final byte ALLOW_BUILD = 20;
 
+    public static final float SCOUT_PROB = (float) 0.2;
+    public static final float MINE_PROB = (float) 0.8;
+    //soldier probability is whatever is left
 }

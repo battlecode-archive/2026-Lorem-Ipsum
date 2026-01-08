@@ -10,7 +10,7 @@ import botv1fighter.utils.ReportInfo.DecodedObject;
 import botv1fighter.utils.Utils;
 
 public class BabyRat extends GamePiece {
-    public int rSTATE = 0;
+    public int rSTATE = Constants.BABY_STATES.SCOUT;
     public MapLocation ourRatKing;
     public MapLocation[] mines = new MapLocation[10];
     public MapLocation[] catLoc = new MapLocation[10];

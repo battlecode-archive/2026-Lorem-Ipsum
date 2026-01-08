@@ -69,7 +69,7 @@ public class RatKing extends GamePiece {
             rc.attack(cat);
         }
         
-        System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock");
+        System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
         writeLocation();
         MapLocation currentLoc = rc.getLocation();
         int i = 0; 
@@ -84,9 +84,8 @@ public class RatKing extends GamePiece {
             i++;
         }
         i = 0; 
-        if(rc.getCurrentRatCost() < Constants.ALLOW_BUILD){
-            System.out.println("H");
-            while(spawned < Constants.MAX_SPAWNED_RATS && i < 10){
+        if(rc.getCurrentRatCost() <= Constants.ALLOW_BUILD){
+            while(i < 10){
                 Direction newDir = Constants.directions[rng.nextInt(Constants.directions.length)];
                 MapLocation newLoc = currentLoc.translate(newDir.dx*GameConstants.BUILD_DISTANCE_SQUARED, newDir.dy*GameConstants.BUILD_DISTANCE_SQUARED);
                 if(rc.canBuildRat(newLoc)){
