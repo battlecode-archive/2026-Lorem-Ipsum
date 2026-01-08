@@ -5,6 +5,8 @@ import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
+import battlecode.common.RobotInfo;
+import battlecode.common.UnitType;
 import botv0.utils.*;
 
 public class RatKing extends GamePiece {
@@ -47,6 +49,18 @@ public class RatKing extends GamePiece {
         //rc.writeSharedArray(1, currentLocation.y);
     }
     public void tick() throws GameActionException{
+        RobotInfo[] nearbyBots = rc.senseNearbyRobots();
+        for(RobotInfo bot: nearbyBots){
+            if(bot.type == UnitType.CAT){
+                //scouts run
+                Direction e = bot.location.directionTo(currentLocation);
+                if(rc.canMove(e)){
+                    rc.move(e);
+                    currentLocation.add(e);
+                }
+            }
+        }
+        
         System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock");
         writeLocation();
         MapLocation currentLoc = rc.getLocation();
