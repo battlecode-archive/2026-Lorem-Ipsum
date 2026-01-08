@@ -1,5 +1,7 @@
 package botv0.gamePieces;
 
+import javax.swing.plaf.basic.BasicInternalFrameTitlePane.SystemMenuBar;
+
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
@@ -33,7 +35,7 @@ public class Scout extends BabyRat {
         if(rSTATE == Constants.BABY_STATES.SCOUT){
             moveToTarget(targLoc);
         }else if(rSTATE == Constants.BABY_STATES.MINE){
-            moveCheese(cheeseTarget);
+            moveToTarget(cheeseTarget);
             if(rc.canPickUpCheese(cheeseTarget)){
                 rc.pickUpCheese(cheeseTarget);
                 cheeseDistSq = -1;
@@ -85,13 +87,17 @@ public class Scout extends BabyRat {
                     }
                 }
                 if(!exists){
-                    rSTATE = Constants.BABY_STATES.REPORT;
-                    ReportInfo report = new ReportInfo();
-                    report.type = 1;
-                    report.loc = theLoc;
-                    reports[reportI] = report;
-                    reportI += 1;
-                    System.out.println("New mine found. Switching to REPORT state");
+                    if(reportI < Constants.MAX_REPORTS){
+                        rSTATE = Constants.BABY_STATES.REPORT;
+                        ReportInfo report = new ReportInfo();
+                        report.type = 1;
+                        report.loc = theLoc;
+                        reports[reportI] = report;
+                        reportI += 1;
+                        System.out.println("New mine found. Switching to REPORT state");
+                    }else{
+                        System.out.println("New mine found, but WAYY too manyr eports");
+                    }
                 }
             }
         }

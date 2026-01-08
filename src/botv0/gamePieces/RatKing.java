@@ -54,8 +54,8 @@ public class RatKing extends GamePiece {
         while(spawned < Constants.MAX_SPAWNED_RATS && i < 10){
             Direction newDir = Constants.directions[rng.nextInt(Constants.directions.length)];
             MapLocation newLoc = currentLoc.translate(newDir.dx*GameConstants.BUILD_DISTANCE_SQUARED, newDir.dy*GameConstants.BUILD_DISTANCE_SQUARED);
-            if(rc.canBuildRobot(newLoc)){
-                rc.buildRobot(newLoc);
+            if(rc.canBuildRat(newLoc)){
+                rc.buildRat(newLoc);
                 spawned++;
                 break;
             }
