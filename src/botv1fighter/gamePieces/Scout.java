@@ -1,6 +1,5 @@
 package botv1fighter.gamePieces;
 
-import javax.swing.plaf.basic.BasicInternalFrameTitlePane.SystemMenuBar;
 
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
@@ -11,14 +10,12 @@ import battlecode.common.UnitType;
 import botv1fighter.utils.Constants;
 import botv1fighter.utils.ReportInfo;
 public class Scout extends BabyRat {
-    int cheeseDistSq = -1;
-    MapLocation cheeseTarget;
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
     int reportI = 0;
-    MapLocation targLoc;
     int lastCatSighting = 0;
     int timeSpentScouting = 0;
     MapLocation enemySpawn;
+    MapLocation targLoc;
 
     public Scout(battlecode.common.RobotController rc) throws GameActionException{
         super(rc);
@@ -75,6 +72,14 @@ public class Scout extends BabyRat {
             }
         }else if(rSTATE == Constants.BABY_STATES.MINE){
             moveToTarget(cheeseTarget);
+            if(rc.canSenseLocation(cheeseTarget)){
+                MapInfo a = rc.senseMapInfo(cheeseTarget);
+                if(a.getCheeseAmount() == 0){
+                    cheeseDistSq = -1;
+                    rSTATE = Constants.BABY_STATES.SCOUT;
+                    setTarget();
+                }
+            }
             if(rc.canPickUpCheese(cheeseTarget)){
                 rc.pickUpCheese(cheeseTarget);
                 cheeseDistSq = -1;

@@ -1,23 +1,17 @@
 package botv1fighter.gamePieces;
 
-import javax.swing.plaf.basic.BasicInternalFrameTitlePane.SystemMenuBar;
-
 import battlecode.common.GameActionException;
-import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv1fighter.utils.Constants;
-import botv1fighter.utils.ReportInfo;
 
 public class Miner extends BabyRat {
-    int cheeseDistSq = -1;
-    MapLocation cheeseTarget;
-    MapLocation targLoc;
     int lastCatSighting = 0;
     int timeSpentScouting = 0;
     MapLocation enemySpawn;
+    MapLocation targLoc;
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException{
         super(rc);
@@ -26,7 +20,14 @@ public class Miner extends BabyRat {
     }
     public void setTarget(){
         if(mineI != 0){
-            targLoc = mines[mineI-1];
+            int dsq = -1;
+            for(int i = 0; i < mineI; i++){
+                int newDsq = currentLocation.distanceSquaredTo(mines[i]);
+                if(dsq == -1 || newDsq<dsq){
+                    targLoc = mines[i];
+                    dsq = newDsq;
+                }
+            }
         }else{
             int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
 
@@ -78,6 +79,14 @@ public class Miner extends BabyRat {
             }
         }else if(rSTATE == Constants.BABY_STATES.MINE){
             moveToTarget(cheeseTarget);
+            if(rc.canSenseLocation(cheeseTarget)){
+                MapInfo a = rc.senseMapInfo(cheeseTarget);
+                if(a.getCheeseAmount() == 0){
+                    cheeseDistSq = -1;
+                    rSTATE = Constants.BABY_STATES.SCOUT;
+                    setTarget();
+                }
+            }
             if(rc.canPickUpCheese(cheeseTarget)){
                 rc.pickUpCheese(cheeseTarget);
                 cheeseDistSq = -1;

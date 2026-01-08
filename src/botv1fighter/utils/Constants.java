@@ -25,7 +25,7 @@ public class Constants {
     public static final byte PASSABLE = 1;
     public static final byte BLOCKED = 2;
 
-    public static final byte MAX_RAW_CHEESE = 25;
+    public static final byte MAX_RAW_CHEESE = 40;
     public static class BABY_STATES{
         public static final byte SCOUT = 0;
         public static final byte MINE = 1;

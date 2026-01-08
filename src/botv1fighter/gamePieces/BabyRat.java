@@ -18,6 +18,8 @@ public class BabyRat extends GamePiece {
     int mineI = 0;
     int catI = 0;
     int ratKingI = 0;
+    int cheeseDistSq = -1;
+    MapLocation cheeseTarget;
 
     public byte[] tileState;
 
@@ -113,7 +115,7 @@ public class BabyRat extends GamePiece {
         }
     }
 
-    public void moveScout() throws GameActionException {
+    /*public void moveScout() throws GameActionException {
         for (Direction d : Constants.CARDINALS) {
             MapLocation next = currentLocation.add(d);
             if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) continue;
@@ -150,17 +152,8 @@ public class BabyRat extends GamePiece {
                 return;
             }
         }
-    }
+    }*/
 
-    public void moveCheese(MapLocation target) throws GameActionException{
-        Direction e = currentLocation.directionTo(target);
-        if(rc.canMove(e)){
-            rc.move(e);
-            currentLocation = currentLocation.add(e);
-            dir = e;
-            rc.turn(e);
-        }   
-    }
 
 // ------------------------------------------------------------------------
     // BUG NAVIGATION VARIABLES
@@ -183,7 +176,13 @@ public class BabyRat extends GamePiece {
     // MOVEMENT METHOD
     // ------------------------------------------------------------------------
     public void moveToTarget(MapLocation target) throws GameActionException {
-        if (currentLocation.equals(target)) return;
+        if (currentLocation.equals(target)){ 
+            if(rSTATE == Constants.BABY_STATES.MINE){
+                dir = dir.rotateRight();
+                rc.turn(dir);
+            }
+            return;
+        }
 
         // 1. STUCK DETECTION (Anti-Blob Logic)
         if (lastLoc != null && lastLoc.equals(currentLocation)) {
@@ -218,25 +217,25 @@ public class BabyRat extends GamePiece {
             return;
         }
 
-        // 4. DIRECT MODE
+        // DIRECT MODE
         if (!isBugging) {
             MapLocation nextStep = currentLocation.add(dirToTarget);
-            
-            // MAP CHECK (Ignore units)
-            if (isPassable(nextStep)) {
-                // If path is clear of walls, try to move.
-                // tryMove will handle "Unit in the way" by stepping aside.
-                if (!tryMove(dirToTarget)) {
-                    // If we couldn't move even by stepping aside, just turn
-                    rc.turn(dirToTarget);
-                }
-            } else {
-                // Hit a wall. Start bugging.
+
+            if (isHardBlocked(nextStep)) {
+                // True wall → bug
                 startBugging(target);
                 followWall();
+            } else {
+                // Not a wall → robot congestion or free
+                if (!tryMove(dirToTarget)) {
+                    // IMPORTANT: DO NOT BUG
+                    // Just turn or wait
+                    rc.turn(dirToTarget);
+                }
             }
             return;
         }
+
 
         // 5. BUGGING MODE
         
@@ -295,10 +294,16 @@ public class BabyRat extends GamePiece {
         if (bestDir != null) {
             // ANTI-BUMPING LOGIC:
             // 1. Try the perfect direction
-            if (rc.canMove(bestDir)) {
-                moveAndUpdate(bestDir);
-                bugLastMoveDir = bestDir;
-            } 
+            MapLocation next = currentLocation.add(bestDir);
+            if (!isHardBlocked(next)) {
+                if (rc.canMove(bestDir)) {
+                    moveAndUpdate(bestDir);
+                    bugLastMoveDir = bestDir;
+                } else {
+                    // Robot in the way → WAIT, do not rotate bug direction
+                    rc.turn(bestDir);
+                }
+            }
             // 2. If blocked by friend, try slightly wider (offset 1)
             // This creates a "double lane" around the wall
             else {
@@ -353,6 +358,9 @@ public class BabyRat extends GamePiece {
     }
 
     private void moveAndUpdate(Direction d) throws GameActionException {
+        if(cheeseDistSq != -1){
+            cheeseDistSq = cheeseDistSq + 2*(d.dx*(currentLocation.x-cheeseTarget.x) + d.dy*(currentLocation.y-cheeseTarget.y)) + d.dx*d.dx + d.dy*d.dy;
+        }
         rc.move(d);
         currentLocation = currentLocation.add(d);
         this.dir = d;
@@ -379,5 +387,11 @@ public class BabyRat extends GamePiece {
         long crossProduct = (long)(curr.y - start.y) * (end.x - start.x) 
                           - (long)(curr.x - start.x) * (end.y - start.y);
         return Math.abs(crossProduct) <= M_LINE_TOLERANCE;
+    }
+
+    private boolean isHardBlocked(MapLocation loc) {
+        if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return true;
+        int idx = Utils.idx(loc.x, loc.y, mapHeight);
+        return tileState[idx] == Constants.BLOCKED;
     }
 }

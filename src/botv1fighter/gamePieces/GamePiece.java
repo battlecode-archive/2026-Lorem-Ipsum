@@ -8,7 +8,6 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.Team;
 import botv1fighter.utils.Constants;
-import botv1fighter.utils.ReportInfo;
 
 public class GamePiece {
     public RobotController rc;
