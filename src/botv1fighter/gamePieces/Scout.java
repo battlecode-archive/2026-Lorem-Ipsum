@@ -62,7 +62,7 @@ public class Scout extends BabyRat {
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
             Log.stateChange(0, rSTATE);
-            System.out.println("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
+            Log.info("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
         }
         
         updateMap();
@@ -119,10 +119,9 @@ public class Scout extends BabyRat {
                 reportI -= 1;
                 int a = reports[reportI].encode();
                 rc.squeak(a);
-                System.out.println(ReportInfo.decode(a).type);
-                System.out.println("REPORTED TO KING");
+                Log.info("REPORTED TO KING");
             }else if(reportI == 0){
-                System.out.println("REPORTS OVER. SWITCHING TO SCOUT MODE");
+                Log.info("REPORTS OVER. SWITCHING TO SCOUT MODE");
                 rSTATE = Constants.BABY_STATES.SCOUT;
                 Log.stateChange(0, rSTATE);
             }
@@ -163,7 +162,7 @@ public class Scout extends BabyRat {
                         reportI += 1;
                         Log.stateChange(0, rSTATE);
                     }else{
-                        System.out.println("New mine found, but WAYY too manyr eports");
+                        Log.warn("[SCOUT] New mine found, but WAYY too manyr eports");
                     }
                 }
             }
@@ -196,9 +195,9 @@ public class Scout extends BabyRat {
                         report.id = bot.ID;
                         reports[reportI] = report;
                         reportI += 1;
-                        System.out.println("New mine found. Switching to REPORT state");
+                        Log.stateChange("New mine found. Switching to REPORT state");
                     }else{
-                        System.out.println("New mine found, but WAYY too manyr eports");
+                        Log.warn("New mine found, but WAYY too manyr eports");
                     }
                 }            
             }*/

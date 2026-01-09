@@ -44,4 +44,14 @@ public class Log {
         String b = Log.getBotState(state);
         System.out.println("[" + a + "] State change detected. Switched to state: " + b);
     }
+
+    public static void warn(String warning){
+        if(!Constants.LOG_WARN) return;
+        System.out.println("[WARNING] " + warning);
+    }
+
+    public static void info(String inf){
+        if(!Constants.LOG_INFO) return;
+        System.out.println("[INFO] " + inf);
+    }
 }

@@ -67,8 +67,7 @@ public class RatKing extends GamePiece {
         if(cat != null && rc.canAttack(cat)){
             rc.attack(cat);
         }
-        if(Constants.LOG_CHEESE)
-            System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
+        Log.info("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
         int i = 0; 
@@ -107,14 +106,14 @@ public class RatKing extends GamePiece {
                 }
                 if(!recievedAlready){
                     writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
-                    System.out.println("RECIEVE & STORED REPORT");
+                    Log.info("RECIEVE & STORED REPORT");
                     recievedReports[i]=stuff;
                     reportI += 1;
                 }else{
-                    System.out.println("RECIEVED REPORT, DUPLICATE");
+                    Log.info("RECIEVED REPORT, DUPLICATE");
                 }
             }else{
-                System.out.println("RECIEVED REPORT, NO SPACE TO WRITE");
+                Log.info("RECIEVED REPORT, NO SPACE TO WRITE");
             }
         }
     }

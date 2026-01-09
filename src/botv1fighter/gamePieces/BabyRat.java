@@ -5,6 +5,7 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import botv1fighter.utils.Constants;
+import botv1fighter.utils.Log;
 import botv1fighter.utils.ReportInfo;
 import botv1fighter.utils.ReportInfo.DecodedObject;
 import botv1fighter.utils.Utils;
@@ -33,15 +34,12 @@ public class BabyRat extends GamePiece {
         currentLocation = rc.getLocation();
         MapLocation e = new MapLocation(readArray(0, 6), readArray(6, 6));
         if(!e.equals(ourRatKing)){
-            //System.out.println("Rat king moved!");
             ourRatKing = e;
         }
         for(int i = 0; i < 50; i++){
             if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + i*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE >= 640) break;
             int info = readArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS+i*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE);
             DecodedObject a = ReportInfo.decode(info);
-            //System.out.println(Integer.toBinaryString(info));
-            //System.out.println(a.type);
             if(a.type == 0){
                 break;
             }else{
@@ -55,12 +53,11 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW MINE RECIEVED!");
                         if(mineI<10){
                             mines[mineI] = a.loc;
                             mineI += 1;
                         }else{
-                            System.out.println("Too many mines ts cooked");
+                            Log.warn("Too many mines ts cooked");
                         }
                     }
 
@@ -74,12 +71,11 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW CAT LOC RECIEVED!");
                         if(catI<10){
                             catLoc[catI] = a.loc;
                             catI += 1;
                         }else{
-                            System.out.println("Too many cats ts cooked");
+                            Log.warn("Too many cats ts cooked");
                         }
                     }
 
@@ -93,12 +89,11 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW RAT KING LOC RECIEVED!");
                         if(ratKingI<6){
                             ratKingLoc[ratKingI] = a.loc;
                             ratKingI += 1;
                         }else{
-                            System.out.println("Too many Rat Kings ts cooked");
+                            Log.warn("Too many Rat Kings ts cooked");
                         }
                     }
 

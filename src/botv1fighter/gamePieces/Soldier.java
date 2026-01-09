@@ -43,7 +43,7 @@ public class Soldier extends BabyRat {
         if(rc.canTransferCheese(ourRatKing, rawCheese)){
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
-            System.out.println("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
+            Log.info("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
             Log.stateChange(2, rSTATE);
         }
         
@@ -150,7 +150,7 @@ public class Soldier extends BabyRat {
                     reportedLoc = bot.location;
                     reportKing = bot.getType() == UnitType.RAT_KING;
                     Log.stateChange(2, rSTATE);
-                    System.out.println("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
+                    Log.info("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
                     if(rc.canAttack(bot.location)){
                         rc.attack(bot.location);
                     }

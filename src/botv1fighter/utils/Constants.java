@@ -56,6 +56,6 @@ public class Constants {
     public static final int RAT_KING_ADJACENT = 4;
 
     public static final boolean LOG_STATE_CHANGE = false;
-    public static final boolean LOG_CHEESE = false;
-    
+    public static final boolean LOG_WARN = false;
+    public static final boolean LOG_INFO = false;
 }

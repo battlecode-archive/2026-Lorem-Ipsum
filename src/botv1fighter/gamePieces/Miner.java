@@ -68,7 +68,7 @@ public class Miner extends BabyRat {
         if(rc.canTransferCheese(ourRatKing, rawCheese)){
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
-            System.out.println("Transfered " + (rawCheese + "") + " cheese.");
+            Log.info("Transfered " + (rawCheese + "") + " cheese.");
             Log.stateChange(1, rSTATE);
         }
         
