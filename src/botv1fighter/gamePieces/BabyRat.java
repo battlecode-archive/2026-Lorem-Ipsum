@@ -123,17 +123,17 @@ public class BabyRat extends GamePiece {
 // ------------------------------------------------------------------------
     // BUG NAVIGATION VARIABLES
     // ------------------------------------------------------------------------
-    MapLocation bugTarget = null;
-    MapLocation bugStartLocation = null;
-    int bugStartDistSq = Integer.MAX_VALUE;
-    boolean isBugging = false;
-    boolean clockwise = true;
-    Direction bugLastMoveDir = null;
+    private MapLocation bugTarget = null;
+    private MapLocation bugStartLocation = null;
+    private int bugStartDistSq = Integer.MAX_VALUE;
+    private boolean isBugging = false;
+    private boolean clockwise = true;
+    private Direction bugLastMoveDir = null;
     
     // Safety for loops and stuck blobs
-    boolean[] bugVisited = new boolean[3601]; 
-    int stuckTurns = 0; // NEW: Counts turns we failed to move
-    MapLocation lastLoc = null; // NEW: To track if we actually moved
+    private boolean[] bugVisited = new boolean[3601]; 
+    private int stuckTurns = 0; // NEW: Counts turns we failed to move
+    private MapLocation lastLoc = null; // NEW: To track if we actually moved
 
     private static final int M_LINE_TOLERANCE = 1;
 
@@ -185,7 +185,6 @@ public class BabyRat extends GamePiece {
         // DIRECT MODE
         if (!isBugging) {
             MapLocation nextStep = currentLocation.add(dirToTarget);
-
             if (isHardBlocked(nextStep)) {
                 // True wall → bug
                 startBugging(target);
