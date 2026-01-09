@@ -1,8 +1,5 @@
 package botv0survivor.gamePieces;
 
-import javax.management.MBeanParameterInfo;
-import javax.swing.plaf.metal.MetalComboBoxUI.MetalPropertyChangeListener;
-
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;

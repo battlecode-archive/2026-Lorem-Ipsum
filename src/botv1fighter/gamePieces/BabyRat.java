@@ -30,7 +30,11 @@ public class BabyRat extends GamePiece {
     }
 
     public void updateSharedInformation() throws GameActionException{
-        ourRatKing = new MapLocation(readArray(0, 6), readArray(6, 6));
+        MapLocation e = new MapLocation(readArray(0, 6), readArray(6, 6));
+        if(!e.equals(ourRatKing)){
+            //System.out.println("Rat king moved!");
+            ourRatKing = e;
+        }
         for(int i = 0; i < 50; i++){
             if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + i*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE >= 640) break;
             int info = readArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS+i*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE);

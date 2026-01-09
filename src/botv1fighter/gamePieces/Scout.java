@@ -1,6 +1,7 @@
 package botv1fighter.gamePieces;
 
 
+import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
@@ -60,6 +61,11 @@ public class Scout extends BabyRat {
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
             System.out.println("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
+        }else{
+            if(currentLocation.distanceSquaredTo(ourRatKing) < GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED && rawCheese != 0){
+                System.out.println("So... this does not work");
+                System.out.println("Rawcheese: " + (rawCheese + "") + " State " + (rSTATE + "") + " Cooldown " + (rc.getActionCooldownTurns()) + " BotKing " + (ourRatKing.x + "") + " " + ("" + ourRatKing.y));
+            }
         }
         
         updateMap();
@@ -85,6 +91,18 @@ public class Scout extends BabyRat {
                 cheeseDistSq = -1;
                 rSTATE = Constants.BABY_STATES.RETURN;
                 System.out.println("Switched to RETURN state");
+                rawCheese = rc.getRawCheese();
+                if(rawCheese > Constants.MAX_RAW_CHEESE){
+                    int removal = rawCheese-Constants.MAX_RAW_CHEESE;
+                    for(Direction e: Constants.directions){
+                        MapLocation dropLoc = currentLocation.add(e);
+                        if(rc.canTransferCheese(dropLoc, removal)){
+                            rc.transferCheese(dropLoc, removal);
+                            rawCheese-=removal;
+                            break;
+                        }
+                    }
+                }
             }
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(ourRatKing);
@@ -114,7 +132,7 @@ public class Scout extends BabyRat {
 
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(4);
         for (MapInfo mapInfo : mapInfos) {
-            if(rawCheese <= Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
+            if(rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
                 //collect cheese
                 MapLocation theLoc = mapInfo.getMapLocation();
                 int a = theLoc.distanceSquaredTo(currentLocation);

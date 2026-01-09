@@ -43,32 +43,33 @@ public class RatKing extends GamePiece {
         }
     }
 
-    public void writeLocation() throws GameActionException{
-        writeArray(0, 6, currentLocation.x);
-        writeArray(6, 6, currentLocation.y);
+    public void writeLocation(MapLocation c) throws GameActionException{
+        writeArray(0, 6, c.x);
+        writeArray(6, 6, c.y);
         //rc.writeSharedArray(0, currentLocation.x);
         //rc.writeSharedArray(1, currentLocation.y);
     }
     public void tick() throws GameActionException{
         MapLocation cat = null;
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
+        MapLocation c = rc.getLocation();
         for(RobotInfo bot: nearbyBots){
             if(bot.type == UnitType.CAT){
                 //scouts run
                 cat = bot.location;
-                Direction e = bot.location.directionTo(currentLocation);
+                Direction e = bot.location.directionTo(c);
                 if(rc.canMove(e)){
                     rc.move(e);
-                    currentLocation.add(e);
                 }
             }
         }
+        c = rc.getLocation();
         if(cat != null && rc.canAttack(cat)){
             rc.attack(cat);
         }
         
         System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
-        writeLocation();
+        writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
         int i = 0; 
         while(spawned < Constants.MAX_SPAWNED_RATS && i < 10){

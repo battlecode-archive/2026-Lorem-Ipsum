@@ -1,6 +1,5 @@
 package botv0survivor.gamePieces;
 
-import javax.swing.plaf.basic.BasicInternalFrameTitlePane.SystemMenuBar;
 
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;

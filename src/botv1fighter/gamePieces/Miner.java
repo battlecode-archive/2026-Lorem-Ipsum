@@ -1,5 +1,6 @@
 package botv1fighter.gamePieces;
 
+import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
@@ -92,6 +93,18 @@ public class Miner extends BabyRat {
                 cheeseDistSq = -1;
                 rSTATE = Constants.BABY_STATES.RETURN;
                 System.out.println("Switched to RETURN state");
+                rawCheese = rc.getRawCheese();
+                if(rawCheese > Constants.MAX_RAW_CHEESE){
+                    int removal = rawCheese-Constants.MAX_RAW_CHEESE;
+                    for(Direction e: Constants.directions){
+                        MapLocation dropLoc = currentLocation.add(e);
+                        if(rc.canTransferCheese(dropLoc, removal)){
+                            rc.transferCheese(dropLoc, removal);
+                            rawCheese-=removal;
+                            break;
+                        }
+                    }
+                }
             }
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(ourRatKing);
@@ -109,7 +122,7 @@ public class Miner extends BabyRat {
 
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(4);
         for (MapInfo mapInfo : mapInfos) {
-            if(rawCheese <= Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
+            if(rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
                 //collect cheese
                 MapLocation theLoc = mapInfo.getMapLocation();
                 int a = theLoc.distanceSquaredTo(currentLocation);

@@ -7,6 +7,7 @@ import botv1fighter.gamePieces.GamePiece;
 import botv1fighter.gamePieces.Miner;
 import botv1fighter.gamePieces.RatKing;
 import botv1fighter.gamePieces.Scout;
+import botv1fighter.gamePieces.Soldier;
 import botv1fighter.utils.Constants;
 
 public class RobotPlayer {
@@ -29,13 +30,14 @@ public class RobotPlayer {
                 Random a = new Random(rc.getID());
                 float num = a.nextFloat();
                 if(num < Constants.SCOUT_PROB){
-                    System.out.println("NAA");
+                    System.out.println("New Scout!");
                     thisPiece = new Scout(rc);
                 }else if(num < Constants.SCOUT_PROB + Constants.MINE_PROB){
                     thisPiece = new Miner(rc);
-                    System.out.println("YA");
+                    System.out.println("New Miner!");
                 }else{
-                    //
+                    System.out.println("New Soldier!");
+                    thisPiece = new Soldier(rc);
                 }
                 break;
             default:
