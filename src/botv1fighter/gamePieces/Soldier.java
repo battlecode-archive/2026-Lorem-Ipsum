@@ -20,8 +20,8 @@ public class Soldier extends BabyRat {
 
     public Soldier(battlecode.common.RobotController rc) throws GameActionException{
         super(rc);
-        setTarget();
         enemySpawn = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
+        setTarget();
     }
     public void setTarget(){
         //Enemy spawn or our rat king at random.

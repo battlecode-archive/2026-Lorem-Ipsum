@@ -30,6 +30,7 @@ public class BabyRat extends GamePiece {
     }
 
     public void updateSharedInformation() throws GameActionException{
+        currentLocation = rc.getLocation();
         MapLocation e = new MapLocation(readArray(0, 6), readArray(6, 6));
         if(!e.equals(ourRatKing)){
             //System.out.println("Rat king moved!");

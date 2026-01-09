@@ -132,6 +132,11 @@ public class Miner extends BabyRat {
                     rSTATE = Constants.BABY_STATES.MINE;
                     System.out.println("Switched to MINE state");
                 }
+            }else if(rawCheese >= Constants.MAX_RAW_CHEESE){
+                //switch to return state
+                cheeseDistSq = -1;
+                rSTATE = Constants.BABY_STATES.RETURN;
+                System.out.println("Switched to RETURN state");
             }
         }
 
