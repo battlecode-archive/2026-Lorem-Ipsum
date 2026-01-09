@@ -4,10 +4,10 @@ package botv0survivor2.gamePieces;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
-import botv0survivor2.utils.Constants;
-import botv0survivor2.utils.ReportInfo;
-import botv0survivor2.utils.Utils;
-import botv0survivor2.utils.ReportInfo.DecodedObject;
+import botv1fighter.utils.Constants;
+import botv1fighter.utils.ReportInfo;
+import botv1fighter.utils.ReportInfo.DecodedObject;
+import botv1fighter.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;
@@ -30,6 +30,7 @@ public class BabyRat extends GamePiece {
     }
 
     public void updateSharedInformation() throws GameActionException{
+        currentLocation = rc.getLocation();
         MapLocation e = new MapLocation(readArray(0, 6), readArray(6, 6));
         if(!e.equals(ourRatKing)){
             //System.out.println("Rat king moved!");
@@ -73,7 +74,7 @@ public class BabyRat extends GamePiece {
                         }
                     }
                     if(!exists){
-                        System.out.println("NEW CAT LOC RECIEVED!");
+                        //System.out.println("NEW CAT LOC RECIEVED!");
                         if(catI<10){
                             catLoc[catI] = a.loc;
                             catI += 1;
@@ -328,16 +329,13 @@ public class BabyRat extends GamePiece {
     // NEW: Tries center, then left/right. Returns true if moved.
     private boolean tryMove(Direction d) throws GameActionException {
         if (rc.canMove(d)) {
-            moveAndUpdate(d);
-            return true;
+            return moveAndUpdate(d);
         }
         if (rc.canMove(d.rotateLeft())) {
-            moveAndUpdate(d.rotateLeft());
-            return true;
+            return moveAndUpdate(d.rotateLeft());
         }
         if (rc.canMove(d.rotateRight())) {
-            moveAndUpdate(d.rotateRight());
-            return true;
+            return moveAndUpdate(d.rotateRight());
         }
         return false;
     }
@@ -361,7 +359,8 @@ public class BabyRat extends GamePiece {
         if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
     }
 
-    private void moveAndUpdate(Direction d) throws GameActionException {
+    private  boolean moveAndUpdate(Direction d) throws GameActionException {
+        if(!rc.canMove(d)) return false;
         if(cheeseDistSq != -1){
             cheeseDistSq = cheeseDistSq + 2*(d.dx*(currentLocation.x-cheeseTarget.x) + d.dy*(currentLocation.y-cheeseTarget.y)) + d.dx*d.dx + d.dy*d.dy;
         }
@@ -374,6 +373,7 @@ public class BabyRat extends GamePiece {
             int idx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
             if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
         }
+        return true;
     }
 
     private boolean isPassable(MapLocation loc) {
@@ -397,5 +397,16 @@ public class BabyRat extends GamePiece {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return true;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
         return tileState[idx] == Constants.BLOCKED;
+    }
+    
+    boolean blockedTwoSteps(MapLocation from, MapLocation to) {
+        for (Direction d : Constants.directions) {
+            if (!rc.canMove(d)) continue;
+            MapLocation next = from.add(d);
+
+            Direction d2 = next.directionTo(to);
+            if (rc.canMove(d2)) return false;
+        }
+        return true;
     }
 }

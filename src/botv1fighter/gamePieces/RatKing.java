@@ -67,8 +67,8 @@ public class RatKing extends GamePiece {
         if(cat != null && rc.canAttack(cat)){
             rc.attack(cat);
         }
-        
-        System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
+        if(Constants.LOG_CHEESE)
+            System.out.println("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
         int i = 0; 

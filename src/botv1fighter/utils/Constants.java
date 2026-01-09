@@ -20,7 +20,8 @@ public class Constants {
         Direction.WEST,
     };
 
-    public static final int MAX_SPAWNED_RATS = 20;
+    public static final int MAX_SPAWNED_RATS = 30;
+    public static final byte ALLOW_BUILD = 30;
     public static final byte UNKNOWN = 0;
     public static final byte PASSABLE = 1;
     public static final byte BLOCKED = 2;
@@ -32,6 +33,7 @@ public class Constants {
         public static final byte RETURN = 2;
         public static final byte CAT = 3; 
         public static final byte REPORT = 4;
+        public static final byte ATTAK = 5;
     }
 
     public static final byte MAX_RANDOM_SEARCH = 10;
@@ -46,11 +48,14 @@ public class Constants {
     public static final byte SCOUT_TARGET_RESET_TIME = 80;
     public static final byte SCOUT_TARGET_RESET_LOC = 5;
 
-    public static final byte ALLOW_BUILD = 30;
-
-    public static final float SCOUT_PROB = (float) 0.2;
-    public static final float MINE_PROB = (float) 0.8;
+    public static final float SCOUT_PROB = (float) 0.1;
+    public static final float MINE_PROB = (float) 0.2;
     //soldier probability is whatever is left
 
-    public static final float SOLDIER_AGRESSIVENESS = (float) 0.5; //chances of soldier rushing enemy king versus staying and protecting home king. 
+    public static final float SOLDIER_AGRESSIVENESS = (float) 0.9; //chances of soldier rushing enemy king versus staying and protecting home king. 
+    public static final int RAT_KING_ADJACENT = 4;
+
+    public static final boolean LOG_STATE_CHANGE = false;
+    public static final boolean LOG_CHEESE = false;
+    
 }

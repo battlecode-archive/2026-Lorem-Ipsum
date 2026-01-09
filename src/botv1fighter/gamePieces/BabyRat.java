@@ -120,46 +120,6 @@ public class BabyRat extends GamePiece {
         }
     }
 
-    /*public void moveScout() throws GameActionException {
-        for (Direction d : Constants.CARDINALS) {
-            MapLocation next = currentLocation.add(d);
-            if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) continue;
-            int idx = Utils.idx(next.x, next.y, mapHeight);
-            if (tileState[idx] == Constants.UNKNOWN && rc.canMove(d)) {
-                rc.move(d);
-                currentLocation = currentLocation.add(d);
-                dir = d;
-                return;
-            }
-        }
-        for (Direction d : Constants.CARDINALS) {
-            MapLocation next = currentLocation.add(d);
-            if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) continue;
-            int idx = Utils.idx(next.x, next.y, mapHeight);
-            if (tileState[idx] == Constants.PASSABLE && rc.canMove(d)) {
-                rc.move(d);
-                currentLocation = currentLocation.add(d);
-                dir = d;
-                return;
-            }
-        }
-        rc.turn(dir);
-
-        //move to any valid location
-        // fallback: all neighbors blocked or off-map
-        for (Direction d : Constants.CARDINALS) {
-            MapLocation next = currentLocation.add(d);
-            if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) continue;
-            if (rc.canMove(d)) {
-                rc.move(d);
-                currentLocation = currentLocation.add(d);
-                dir = d;
-                return;
-            }
-        }
-    }*/
-
-
 // ------------------------------------------------------------------------
     // BUG NAVIGATION VARIABLES
     // ------------------------------------------------------------------------
@@ -235,7 +195,8 @@ public class BabyRat extends GamePiece {
                 if (!tryMove(dirToTarget)) {
                     // IMPORTANT: DO NOT BUG
                     // Just turn or wait
-                    rc.turn(dirToTarget);
+                    if(rc.canTurn(dirToTarget))
+                        rc.turn(dirToTarget);
                 }
             }
             return;
@@ -258,7 +219,8 @@ public class BabyRat extends GamePiece {
                 if (tryMove(dirToTarget)) {
                     isBugging = false;
                 } else {
-                    rc.turn(dirToTarget);
+                    if(rc.canTurn(dirToTarget))
+                        rc.turn(dirToTarget);
                 }
                 return;
             }
@@ -306,7 +268,8 @@ public class BabyRat extends GamePiece {
                     bugLastMoveDir = bestDir;
                 } else {
                     // Robot in the way → WAIT, do not rotate bug direction
-                    rc.turn(bestDir);
+                    if(rc.canTurn(bestDir))
+                        rc.turn(bestDir);
                 }
             }
             // 2. If blocked by friend, try slightly wider (offset 1)
@@ -320,7 +283,8 @@ public class BabyRat extends GamePiece {
                     bugLastMoveDir = bestDir; 
                 } else {
                     // 3. Completely blocked. Wait.
-                    rc.turn(bestDir);
+                    if(rc.canTurn(bestDir))
+                        rc.turn(bestDir);
                 }
             }
         }
@@ -329,16 +293,13 @@ public class BabyRat extends GamePiece {
     // NEW: Tries center, then left/right. Returns true if moved.
     private boolean tryMove(Direction d) throws GameActionException {
         if (rc.canMove(d)) {
-            moveAndUpdate(d);
-            return true;
+            return moveAndUpdate(d);
         }
         if (rc.canMove(d.rotateLeft())) {
-            moveAndUpdate(d.rotateLeft());
-            return true;
+            return moveAndUpdate(d.rotateLeft());
         }
         if (rc.canMove(d.rotateRight())) {
-            moveAndUpdate(d.rotateRight());
-            return true;
+            return moveAndUpdate(d.rotateRight());
         }
         return false;
     }
@@ -362,11 +323,12 @@ public class BabyRat extends GamePiece {
         if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
     }
 
-    private void moveAndUpdate(Direction d) throws GameActionException {
+    private  boolean moveAndUpdate(Direction d) throws GameActionException {
+        if(!rc.canMove(d)) return false;
+        rc.move(d);
         if(cheeseDistSq != -1){
             cheeseDistSq = cheeseDistSq + 2*(d.dx*(currentLocation.x-cheeseTarget.x) + d.dy*(currentLocation.y-cheeseTarget.y)) + d.dx*d.dx + d.dy*d.dy;
         }
-        rc.move(d);
         currentLocation = currentLocation.add(d);
         this.dir = d;
         // rc.turn(d); // Optional depending on bytecode
@@ -375,6 +337,7 @@ public class BabyRat extends GamePiece {
             int idx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
             if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
         }
+        return true;
     }
 
     private boolean isPassable(MapLocation loc) {
@@ -398,5 +361,16 @@ public class BabyRat extends GamePiece {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return true;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
         return tileState[idx] == Constants.BLOCKED;
+    }
+    
+    boolean blockedTwoSteps(MapLocation from, MapLocation to) {
+        for (Direction d : Constants.directions) {
+            if (!rc.canMove(d)) continue;
+            MapLocation next = from.add(d);
+
+            Direction d2 = next.directionTo(to);
+            if (rc.canMove(d2)) return false;
+        }
+        return true;
     }
 }

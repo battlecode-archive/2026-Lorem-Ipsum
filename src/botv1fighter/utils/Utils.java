@@ -1,6 +1,7 @@
 package botv1fighter.utils;
 
 import battlecode.common.Direction;
+import battlecode.common.MapLocation;
 
 public class Utils {
     public static int idx(int x, int y, int mapHeight) {
@@ -12,5 +13,34 @@ public class Utils {
     public static int turnDistance(Direction a, Direction b) {
         int diff = Math.abs(a.ordinal() - b.ordinal());
         return Math.min(diff, 4 - diff);
+    }
+    public static boolean isAdjacentToRatKing(MapLocation me, MapLocation ratKingCenter) {
+        int dx = Math.abs(me.x - ratKingCenter.x);
+        int dy = Math.abs(me.y - ratKingCenter.y);
+
+        // Adjacent to a 3x3 centered at ratKingCenter
+        return Math.max(dx, dy) == 2;
+    }
+    public static MapLocation closestCell(MapLocation center, MapLocation target) {
+        int bestDx = 0, bestDy = 0;
+        int bestDist = Integer.MAX_VALUE;
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                int x = center.x + dx;
+                int y = center.y + dy;
+
+                int dist = (x - target.x) * (x - target.x)
+                        + (y - target.y) * (y - target.y);
+
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestDx = dx;
+                    bestDy = dy;
+                }
+            }
+        }
+
+        return new MapLocation(center.x + bestDx, center.y + bestDy);
     }
 }

@@ -7,6 +7,7 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv1fighter.utils.Constants;
+import botv1fighter.utils.Log;
 
 public class Miner extends BabyRat {
     int lastCatSighting = 0;
@@ -67,7 +68,8 @@ public class Miner extends BabyRat {
         if(rc.canTransferCheese(ourRatKing, rawCheese)){
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
-            System.out.println("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
+            System.out.println("Transfered " + (rawCheese + "") + " cheese.");
+            Log.stateChange(1, rSTATE);
         }
         
         updateMap();
@@ -85,23 +87,24 @@ public class Miner extends BabyRat {
                 if(a.getCheeseAmount() == 0){
                     cheeseDistSq = -1;
                     rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(1, rSTATE);
                     setTarget();
                 }
-            }
-            if(rc.canPickUpCheese(cheeseTarget)){
-                rc.pickUpCheese(cheeseTarget);
-                cheeseDistSq = -1;
-                rSTATE = Constants.BABY_STATES.RETURN;
-                System.out.println("Switched to RETURN state");
-                rawCheese = rc.getRawCheese();
-                if(rawCheese > Constants.MAX_RAW_CHEESE){
-                    int removal = rawCheese-Constants.MAX_RAW_CHEESE;
-                    for(Direction e: Constants.directions){
-                        MapLocation dropLoc = currentLocation.add(e);
-                        if(rc.canTransferCheese(dropLoc, removal)){
-                            rc.transferCheese(dropLoc, removal);
-                            rawCheese-=removal;
-                            break;
+                if(rc.canPickUpCheese(cheeseTarget)){
+                    rc.pickUpCheese(cheeseTarget);
+                    cheeseDistSq = -1;
+                    rSTATE = Constants.BABY_STATES.RETURN;
+                    Log.stateChange(1, rSTATE);
+                    rawCheese = rc.getRawCheese();
+                    if(rawCheese > Constants.MAX_RAW_CHEESE){
+                        int removal = rawCheese-Constants.MAX_RAW_CHEESE;
+                        for(Direction e: Constants.directions){
+                            MapLocation dropLoc = currentLocation.add(e);
+                            if(rc.canTransferCheese(dropLoc, removal)){
+                                rc.transferCheese(dropLoc, removal);
+                                rawCheese-=removal;
+                                break;
+                            }
                         }
                     }
                 }
@@ -115,29 +118,32 @@ public class Miner extends BabyRat {
             if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
                 lastCatSighting = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(1, rSTATE);
             }
         }
         if(rc.canTurn())
             rc.turn(dir);
 
+        rawCheese = rc.getRawCheese();
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(4);
         for (MapInfo mapInfo : mapInfos) {
             if(rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
                 //collect cheese
                 MapLocation theLoc = mapInfo.getMapLocation();
                 int a = theLoc.distanceSquaredTo(currentLocation);
-                if(rSTATE != Constants.BABY_STATES.REPORT && cheeseDistSq == -1 || a < cheeseDistSq){
+                if(cheeseDistSq == -1 || a < cheeseDistSq){
                     cheeseTarget = theLoc;
                     cheeseDistSq = a;
                     rSTATE = Constants.BABY_STATES.MINE;
-                    System.out.println("Switched to MINE state");
+                    Log.stateChange(1, rSTATE);
                 }
-            }else if(rawCheese >= Constants.MAX_RAW_CHEESE){
-                //switch to return state
-                cheeseDistSq = -1;
-                rSTATE = Constants.BABY_STATES.RETURN;
-                System.out.println("Switched to RETURN state");
             }
+        }
+        if(rSTATE != Constants.BABY_STATES.RETURN && rawCheese >= Constants.MAX_RAW_CHEESE){
+            //switch to return state
+            cheeseDistSq = -1;
+            rSTATE = Constants.BABY_STATES.RETURN;
+            Log.stateChange(1, rSTATE);
         }
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
@@ -145,6 +151,7 @@ public class Miner extends BabyRat {
             if(bot.type == UnitType.CAT){
                 //scouts run
                 rSTATE = Constants.BABY_STATES.CAT;
+                Log.stateChange(1, rSTATE);
             }
         }
     }

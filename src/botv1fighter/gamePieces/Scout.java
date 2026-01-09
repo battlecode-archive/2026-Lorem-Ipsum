@@ -9,6 +9,7 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv1fighter.utils.Constants;
+import botv1fighter.utils.Log;
 import botv1fighter.utils.ReportInfo;
 public class Scout extends BabyRat {
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
@@ -60,12 +61,8 @@ public class Scout extends BabyRat {
         if(rc.canTransferCheese(ourRatKing, rawCheese)){
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
+            Log.stateChange(0, rSTATE);
             System.out.println("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
-        }else{
-            if(currentLocation.distanceSquaredTo(ourRatKing) < GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED && rawCheese != 0){
-                System.out.println("So... this does not work");
-                System.out.println("Rawcheese: " + (rawCheese + "") + " State " + (rSTATE + "") + " Cooldown " + (rc.getActionCooldownTurns()) + " BotKing " + (ourRatKing.x + "") + " " + ("" + ourRatKing.y));
-            }
         }
         
         updateMap();
@@ -83,6 +80,7 @@ public class Scout extends BabyRat {
                 if(a.getCheeseAmount() == 0){
                     cheeseDistSq = -1;
                     rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(0, rSTATE);
                     setTarget();
                 }
             }
@@ -90,7 +88,7 @@ public class Scout extends BabyRat {
                 rc.pickUpCheese(cheeseTarget);
                 cheeseDistSq = -1;
                 rSTATE = Constants.BABY_STATES.RETURN;
-                System.out.println("Switched to RETURN state");
+                Log.stateChange(0, rSTATE);
                 rawCheese = rc.getRawCheese();
                 if(rawCheese > Constants.MAX_RAW_CHEESE){
                     int removal = rawCheese-Constants.MAX_RAW_CHEESE;
@@ -113,6 +111,7 @@ public class Scout extends BabyRat {
             if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
                 lastCatSighting = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(0, rSTATE);
             }
         }else if(rSTATE == Constants.BABY_STATES.REPORT){
             moveToTarget(ourRatKing);
@@ -125,6 +124,7 @@ public class Scout extends BabyRat {
             }else if(reportI == 0){
                 System.out.println("REPORTS OVER. SWITCHING TO SCOUT MODE");
                 rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(0, rSTATE);
             }
         }
         if(rc.canTurn())
@@ -140,7 +140,7 @@ public class Scout extends BabyRat {
                     cheeseTarget = theLoc;
                     cheeseDistSq = a;
                     rSTATE = Constants.BABY_STATES.MINE;
-                    System.out.println("Switched to MINE state");
+                    Log.stateChange(0, rSTATE);
                 }
             }
             if(mapInfo.hasCheeseMine()){
@@ -161,7 +161,7 @@ public class Scout extends BabyRat {
                         report.loc = theLoc;
                         reports[reportI] = report;
                         reportI += 1;
-                        System.out.println("New mine found. Switching to REPORT state");
+                        Log.stateChange(0, rSTATE);
                     }else{
                         System.out.println("New mine found, but WAYY too manyr eports");
                     }
@@ -174,6 +174,7 @@ public class Scout extends BabyRat {
             if(bot.type == UnitType.CAT){
                 //scouts run
                 rSTATE = Constants.BABY_STATES.CAT;
+                Log.stateChange(0, rSTATE);
             }
             //REPORT
             /*if(bot.type == UnitType.RAT_KING && bot.getTeam() != myTeam){

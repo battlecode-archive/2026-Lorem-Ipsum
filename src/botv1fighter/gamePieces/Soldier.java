@@ -9,7 +9,9 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv1fighter.utils.Constants;
+import botv1fighter.utils.Log;
 import botv1fighter.utils.ReportInfo;
+import botv1fighter.utils.Utils;
 public class Soldier extends BabyRat {
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
     int reportI = 0;
@@ -17,9 +19,12 @@ public class Soldier extends BabyRat {
     int timeSpentScouting = 0;
     MapLocation enemySpawn;
     MapLocation targLoc;
+    MapLocation reportedLoc;
+    boolean reportKing = false;
 
     public Soldier(battlecode.common.RobotController rc) throws GameActionException{
         super(rc);
+        updateSharedInformation();
         enemySpawn = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
         setTarget();
     }
@@ -40,6 +45,7 @@ public class Soldier extends BabyRat {
             rc.transferCheese(ourRatKing, rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
             System.out.println("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
+            Log.stateChange(2, rSTATE);
         }
         
         updateMap();
@@ -57,6 +63,7 @@ public class Soldier extends BabyRat {
                 if(a.getCheeseAmount() == 0){
                     cheeseDistSq = -1;
                     rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(2, rSTATE);
                     setTarget();
                 }
             }
@@ -64,7 +71,7 @@ public class Soldier extends BabyRat {
                 rc.pickUpCheese(cheeseTarget);
                 cheeseDistSq = -1;
                 rSTATE = Constants.BABY_STATES.SCOUT;
-                System.out.println("Switched to SCOUT state");
+                Log.stateChange(2, rSTATE);
                 rawCheese = rc.getRawCheese();
                 if(rawCheese > Constants.MAX_RAW_CHEESE){
                     int removal = rawCheese-Constants.MAX_RAW_CHEESE;
@@ -87,6 +94,25 @@ public class Soldier extends BabyRat {
             if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
                 lastCatSighting = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(2, rSTATE);
+            }
+        }else if(rSTATE == Constants.BABY_STATES.ATTAK){
+            if(rc.canTurn()){
+                Direction d = currentLocation.directionTo(reportedLoc);
+                if(d != Direction.CENTER)
+                    dir = currentLocation.directionTo(reportedLoc);
+                    rc.turn(dir);
+            }
+            MapLocation attackLoc = Utils.closestCell(reportedLoc, currentLocation);
+            if(rc.canAttack(attackLoc)){
+                rc.attack(attackLoc);
+            }
+            if(!!blockedTwoSteps(currentLocation,reportedLoc)){
+                if(!(reportKing && Utils.isAdjacentToRatKing(currentLocation, reportedLoc)))
+                    moveToTarget(reportedLoc);
+            }else{
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(2, rSTATE);
             }
         }
         if(rc.canTurn())
@@ -102,20 +128,37 @@ public class Soldier extends BabyRat {
                     cheeseTarget = theLoc;
                     cheeseDistSq = a;
                     rSTATE = Constants.BABY_STATES.MINE;
-                    System.out.println("Switched to MINE state");
+                    Log.stateChange(2, rSTATE);
                 }
             }
         }
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
+        currentLocation = rc.getLocation();
         for(RobotInfo bot: nearbyBots){
             if(bot.type == UnitType.CAT){
                 //scouts run
                 rSTATE = Constants.BABY_STATES.CAT;
+                Log.stateChange(2, rSTATE);
                 if(rc.canAttack(bot.location)){
                     rc.attack(bot.location);
-                    rSTATE = Constants.BABY_STATES.CAT;
                 }
+            }else if(bot.team != myTeam){
+                //Enemy
+                if(!blockedTwoSteps(currentLocation,bot.location)){
+                    rSTATE = Constants.BABY_STATES.ATTAK;
+                    reportedLoc = bot.location;
+                    reportKing = bot.getType() == UnitType.RAT_KING;
+                    Log.stateChange(2, rSTATE);
+                    System.out.println("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
+                    if(rc.canAttack(bot.location)){
+                        rc.attack(bot.location);
+                    }
+                }
+            }else if(rSTATE == Constants.BABY_STATES.ATTAK){
+                //no need to attack
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(2, rSTATE);
             }
         }
     }

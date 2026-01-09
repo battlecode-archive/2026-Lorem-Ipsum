@@ -90,7 +90,7 @@ public class Scout extends BabyRat {
                 rc.pickUpCheese(cheeseTarget);
                 cheeseDistSq = -1;
                 rSTATE = Constants.BABY_STATES.RETURN;
-                System.out.println("Switched to RETURN state");
+                //System.out.println("Switched to RETURN state");
                 rawCheese = rc.getRawCheese();
                 if(rawCheese > Constants.MAX_RAW_CHEESE){
                     int removal = rawCheese-Constants.MAX_RAW_CHEESE;
