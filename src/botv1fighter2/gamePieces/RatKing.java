@@ -55,7 +55,12 @@ public class RatKing extends GamePiece {
         MapLocation c = rc.getLocation();
         for(RobotInfo bot: nearbyBots){
             if(bot.type == UnitType.CAT){
-                //scouts run
+                cat = bot.location;
+                Direction e = bot.location.directionTo(c);
+                if(rc.canMove(e)){
+                    rc.move(e);
+                }
+            }else if(bot.team != myTeam){
                 cat = bot.location;
                 Direction e = bot.location.directionTo(c);
                 if(rc.canMove(e)){

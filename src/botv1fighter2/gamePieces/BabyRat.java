@@ -115,11 +115,12 @@ public class BabyRat extends GamePiece {
         }
     }
 
-// ------------------------------------------------------------------------
+    // ------------------------------------------------------------------------
     // Combat
     // ------------------------------------------------------------------------
-    public void attemptAttack(MapLocation loc){
-        
+    //Type: 0 = baby rat, 2 = cat, 3 = rat king
+    public void attemptAttack(int targetType, MapLocation loc){
+
     }
 
 

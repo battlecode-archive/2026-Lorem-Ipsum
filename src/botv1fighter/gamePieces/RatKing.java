@@ -61,6 +61,12 @@ public class RatKing extends GamePiece {
                 if(rc.canMove(e)){
                     rc.move(e);
                 }
+            }else if(bot.team != myTeam){
+                cat = bot.location;
+                Direction e = bot.location.directionTo(c);
+                if(rc.canMove(e)){
+                    rc.move(e);
+                }
             }
         }
         c = rc.getLocation();

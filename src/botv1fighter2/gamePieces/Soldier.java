@@ -64,7 +64,9 @@ public class Soldier extends BabyRat {
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         currentLocation = rc.getLocation();
+        int nearestEnemyDist = Integer.MAX_VALUE;
         for(RobotInfo bot: nearbyBots){
+            int dist = currentLocation.distanceSquaredTo(bot.location);
             if(bot.type == UnitType.CAT){
                 //scouts run
                 rSTATE = Constants.BABY_STATES.CAT;
@@ -75,10 +77,11 @@ public class Soldier extends BabyRat {
                 }
             }else if(bot.team != myTeam){
                 //Enemy
-                if(!blockedTwoSteps(currentLocation,bot.location)){
+                if(!blockedTwoSteps(currentLocation,bot.location) && dist < nearestEnemyDist){
                     rSTATE = Constants.BABY_STATES.ATTAK;
                     reportedLoc = bot.location;
                     reportKing = bot.getType() == UnitType.RAT_KING;
+                    nearestEnemyDist = dist;
                     Log.stateChange(2, rSTATE);
                     Log.info("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
                     if(rc.canAttack(bot.location)){
