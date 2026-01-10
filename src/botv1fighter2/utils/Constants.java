@@ -55,7 +55,7 @@ public class Constants {
     public static final float MINE_PROB = (float) 0.2;
     //soldier probability is whatever is left
 
-    public static final float SOLDIER_AGRESSIVENESS = (float) 0.5; //chances of soldier rushing enemy king versus staying and protecting home king. 
+    public static final float SOLDIER_AGRESSIVENESS = (float) 0.8; //chances of soldier rushing enemy king versus staying and protecting home king. 
     public static final int MAX_ATTACK_TIME = 2;
     public static final int SOLDIER_DEFENSE_DIST = 10;
 
