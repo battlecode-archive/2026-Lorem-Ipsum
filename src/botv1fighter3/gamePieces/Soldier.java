@@ -123,9 +123,9 @@ public class Soldier extends BabyRat {
                         dir = dir.rotateRight();
                         rc.turn(dir);
                     }
-                    if(rc.canPlaceCatTrap(currentLocation.add(dir))){
+                    /*if(rc.canPlaceCatTrap(currentLocation.add(dir))){
                         rc.placeCatTrap(currentLocation.add(dir));
-                    }
+                    }*/
                 }else{
                     moveToTarget(targLoc);
                 }
