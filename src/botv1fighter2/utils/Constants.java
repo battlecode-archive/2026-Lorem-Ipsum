@@ -22,6 +22,7 @@ public class Constants {
 
     public static final int MAX_SPAWNED_RATS = 20;
     public static final byte ALLOW_BUILD = 50;
+    public static final int MINIMUM_TO_BUILD = 400;
     public static class tileStates{
         public static final byte UNKNOWN = 0;
         public static final byte PASSABLE = 1;
@@ -54,8 +55,9 @@ public class Constants {
     public static final float MINE_PROB = (float) 0.2;
     //soldier probability is whatever is left
 
-    public static final float SOLDIER_AGRESSIVENESS = (float) 0.8; //chances of soldier rushing enemy king versus staying and protecting home king. 
+    public static final float SOLDIER_AGRESSIVENESS = (float) 0.5; //chances of soldier rushing enemy king versus staying and protecting home king. 
     public static final int MAX_ATTACK_TIME = 2;
+    public static final int SOLDIER_DEFENSE_DIST = 10;
 
     public static final boolean LOG_STATE_CHANGE = true;
     public static final boolean LOG_WARN = false;

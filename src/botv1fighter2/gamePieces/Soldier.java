@@ -87,7 +87,7 @@ public class Soldier extends BabyRat {
                     rSTATE = Constants.BABY_STATES.ATTAK;
                     reportedLoc = bot.location;
                     reportKing = bot.getType() == UnitType.RAT_KING;
-                    nearestEnemyDist = dist;
+                    nearestEnemyDist = (reportKing ? 0: dist);
                     Log.info("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
                     Log.stateChange(2, rSTATE);
                     timeAttacking = 0;
@@ -117,7 +117,18 @@ public class Soldier extends BabyRat {
         }
 
         if(rSTATE == Constants.BABY_STATES.SCOUT){
-            moveToTarget(targLoc);
+            if(targetKingI == -2){
+                if(currentLocation.distanceSquaredTo(targLoc) <= Constants.SOLDIER_DEFENSE_DIST){
+                    if(rc.canTurn()){
+                        dir = dir.rotateRight();
+                        rc.turn(dir);
+                    }
+                }else{
+                    moveToTarget(targLoc);
+                }
+            }else{
+                moveToTarget(targLoc);
+            }
             timeSpentScouting +=1;
             if(timeSpentScouting >= Constants.SCOUT_TARGET_RESET_TIME || currentLocation.distanceSquaredTo(targLoc) <= Constants.SCOUT_TARGET_RESET_LOC){
                 timeSpentScouting = 0;

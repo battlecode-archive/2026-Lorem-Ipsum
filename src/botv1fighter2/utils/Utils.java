@@ -66,5 +66,30 @@ public class Utils {
         return new MapLocation(bottomLeft.x + bestDx,
                             bottomLeft.y + bestDy);
     }
+    
+    public static MapLocation closestCell5x5(MapLocation center, MapLocation target) {
+        int bestDx = 0, bestDy = 0;
+        int bestDist = Integer.MAX_VALUE;
+
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                int x = center.x + dx;
+                int y = center.y + dy;
+
+                int dist = (x - target.x) * (x - target.x)
+                        + (y - target.y) * (y - target.y);
+
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestDx = dx;
+                    bestDy = dy;
+                }
+            }
+        }
+
+        return new MapLocation(center.x + bestDx,
+                            center.y + bestDy);
+    }
+
 
 }

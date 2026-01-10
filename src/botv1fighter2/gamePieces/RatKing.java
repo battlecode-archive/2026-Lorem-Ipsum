@@ -57,15 +57,29 @@ public class RatKing extends GamePiece {
         for(RobotInfo bot: nearbyBots){
             if(bot.type == UnitType.CAT){
                 cat = bot.location;
+                if(rc.canAttack(bot.location)){
+                    rc.attack(bot.location);
+                }
                 Direction e = bot.location.directionTo(c);
                 if(rc.canMove(e)){
                     rc.move(e);
                 }
+                MapLocation loc = Utils.closestCell5x5(rc.getLocation(), bot.location);
+                if(rc.canPlaceDirt(loc)){
+                    rc.placeDirt(loc);
+                }
             }else if(bot.team != myTeam){
                 cat = bot.location;
+                if(rc.canAttack(bot.location)){
+                    rc.attack(bot.location);
+                }
                 Direction e = bot.location.directionTo(c);
                 if(rc.canMove(e)){
                     rc.move(e);
+                }
+                MapLocation loc = Utils.closestCell5x5(rc.getLocation(), bot.location);
+                if(rc.canPlaceDirt(loc)){
+                    rc.placeDirt(loc);
                 }
             }
         }
@@ -88,7 +102,7 @@ public class RatKing extends GamePiece {
             i++;
         }
         i = 0; 
-        if(rc.getCurrentRatCost() <= Constants.ALLOW_BUILD){
+        if(rc.getCurrentRatCost() <= Constants.ALLOW_BUILD && rc.getAllCheese() > Constants.MINIMUM_TO_BUILD){
             while(i < 10){
                 Direction newDir = Constants.directions[rng.nextInt(Constants.directions.length)];
                 MapLocation newLoc = currentLoc.translate(newDir.dx*GameConstants.BUILD_DISTANCE_SQUARED, newDir.dy*GameConstants.BUILD_DISTANCE_SQUARED);
@@ -137,7 +151,7 @@ public class RatKing extends GamePiece {
                 if(!recievedAlready){
                     writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
                     Log.info("RECIEVE & STORED REPORT");
-                    recievedReports[i]=daReport;
+                    recievedReports[j]=daReport;
                     reportI += 1;
                 }else{
                     if(daReport.type == 3){
