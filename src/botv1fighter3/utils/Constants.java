@@ -61,5 +61,5 @@ public class Constants {
 
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = false;
-    public static final boolean LOG_INFO = true;
+    public static final boolean LOG_INFO = false;
 }
