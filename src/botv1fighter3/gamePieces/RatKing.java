@@ -174,8 +174,11 @@ public class RatKing extends GamePiece {
                 Utils.closestCell5x5(rc.getLocation(), target.location);
 
             if (place != null) {
-                if(rc.canPlaceRatTrap(place)){
-                    rc.placeRatTrap(place);
+                if((target.type == UnitType.CAT ? rc.canPlaceCatTrap(place): rc.canPlaceRatTrap(place))){
+                    if(target.type == UnitType.CAT){
+                        rc.placeCatTrap(place);
+                    }else
+                        rc.placeRatTrap(place);
                 }else if(rc.canPlaceDirt(place)){
                     rc.placeDirt(place);
                 }
