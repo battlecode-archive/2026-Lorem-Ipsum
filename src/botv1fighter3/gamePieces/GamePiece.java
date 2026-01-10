@@ -6,8 +6,11 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
+import battlecode.common.RobotInfo;
 import battlecode.common.Team;
+import battlecode.common.UnitType;
 import botv1fighter3.utils.Constants;
+import botv1fighter3.utils.Utils;
 
 public class GamePiece {
     public RobotController rc;
@@ -17,15 +20,19 @@ public class GamePiece {
     public int mapHeight;
     public int mapWidth;
     public Team myTeam;
+    public byte[] tileState;
+
     GamePiece(RobotController rc) throws GameActionException{
         this.rc = rc;
         currentLocation = rc.getLocation();
         mapHeight = rc.getMapHeight();
         mapWidth = rc.getMapWidth();
-        rng = new Random(rc.getID());
+        rng = new Random(rc.getID()*mapHeight*mapWidth);
         dir = Constants.directions[rng.nextInt(Constants.directions.length)];
         myTeam = rc.getTeam();
         rc.turn(dir);
+        int a = rc.getMapWidth() * rc.getMapHeight();
+        tileState = new byte[a];
     }
     public void tick() throws GameActionException{
 
@@ -55,5 +62,88 @@ public class GamePiece {
         }
 
         return result;
+    }
+
+    public void updateMap() throws GameActionException {
+        for (MapLocation loc : rc.getAllLocationsWithinRadiusSquared(this.currentLocation, rc.getType().visionConeRadiusSquared)) {
+            int i = Utils.idx(loc.x, loc.y, rc.getMapHeight());
+            if (rc.canSenseLocation(loc)) {
+                if (rc.senseMapInfo(loc).isWall()) {
+                    tileState[i] = Constants.tileStates.WALL;
+                }else if(rc.senseMapInfo(loc).isDirt()){
+                    tileState[i] = Constants.tileStates.DIRT;
+                } else {
+                    tileState[i] = Constants.tileStates.PASSABLE;
+                }
+            }
+        }
+    }
+
+    public static Direction escapeFromThreats(RobotController rc, RobotInfo[] enemies) throws GameActionException {
+        MapLocation me = rc.getLocation();
+        int dx = 0, dy = 0;
+
+        for (RobotInfo e : enemies) {
+            int w = (e.type == UnitType.CAT) ? 3 : 1; // cats are scarier
+            dx += w * (me.x - e.location.x);
+            dy += w * (me.y - e.location.y);
+        }
+
+        if (dx == 0 && dy == 0) return Direction.CENTER;
+
+        Direction best = Direction.CENTER;
+        int bestScore = -999;
+
+        for (Direction d : Direction.values()) {
+            if (!rc.canMove(d)) continue;
+            MapLocation n = me.add(d);
+            int score = 0;
+            for (RobotInfo e : enemies) {
+                score += n.distanceSquaredTo(e.location);
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    public Direction bestEscapeDir(RobotController rc, RobotInfo[] threats)
+        throws GameActionException {
+
+        MapLocation me = rc.getLocation();
+        Direction best = Direction.CENTER;
+        int bestScore = -1;
+
+        for (Direction d : Direction.values()) {
+            if (d == Direction.CENTER || !rc.canMove(d)) continue;
+
+            MapLocation n = me.add(d);
+            int score = 0;
+
+            for (RobotInfo e : threats) {
+                int dist = n.distanceSquaredTo(e.location);
+                int w = (e.type == UnitType.CAT) ? 4 : 1;
+                score += w * dist;
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    public Direction bugEscape(RobotController rc, Direction desired)
+        throws GameActionException {
+
+        Direction d = desired;
+        for (int i = 0; i < 8; i++) {
+            if (rc.canMove(d)) return d;
+            d = d.rotateLeft();
+        }
+        return Direction.CENTER;
     }
 }

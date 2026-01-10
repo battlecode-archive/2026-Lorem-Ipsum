@@ -6,6 +6,7 @@ import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
+import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv1fighter3.utils.*;
@@ -43,6 +44,71 @@ public class RatKing extends GamePiece {
             shift += width;
         }
     }
+    Direction preferredSpawnDir(
+        MapLocation me,
+        RobotInfo[] nearbyRobots) {
+
+        RobotInfo best = null;
+        int bestDist = Integer.MAX_VALUE;
+
+        for (RobotInfo r : nearbyRobots) {
+            if (r.team != myTeam) {
+                int d = me.distanceSquaredTo(r.location);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = r;
+                }
+            }
+        }
+
+        if (best != null) {
+            return me.directionTo(best.location);
+        }
+
+        return Direction.CENTER;
+    }
+    Direction[] spawnSweep(Direction base) {
+        if (base == Direction.CENTER) {
+            return Constants.directions;
+        }
+
+        return new Direction[]{
+            base,
+            base.rotateLeft(),
+            base.rotateRight(),
+            base.rotateLeft().rotateLeft(),
+            base.rotateRight().rotateRight(),
+            base.opposite(),
+            base.opposite().rotateLeft(),
+            base.opposite().rotateRight()
+        };
+    }
+
+    void trySpawnRat(
+        RobotController rc,
+        MapLocation currentLoc,
+        RobotInfo[] nearbyRobots) throws GameActionException {
+
+        Direction pref = preferredSpawnDir(currentLoc, nearbyRobots);
+        Direction[] order = spawnSweep(pref);
+
+        int tries = 0;
+        for (Direction d : order) {
+            if (tries++ >= 10) break;
+
+            MapLocation loc = currentLoc.translate(
+                    d.dx * GameConstants.BUILD_DISTANCE_SQUARED,
+                    d.dy * GameConstants.BUILD_DISTANCE_SQUARED);
+
+            if (rc.canBuildRat(loc)) {
+                rc.buildRat(loc);
+                return;
+            }
+        }
+    }
+
+
+
 
     public void writeLocation(MapLocation c) throws GameActionException{
         writeArray(0, 6, c.x);
@@ -51,67 +117,77 @@ public class RatKing extends GamePiece {
         //rc.writeSharedArray(1, currentLocation.y);
     }
     public void tick() throws GameActionException{
-        MapLocation cat = null;
+        updateMap();
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
-        MapLocation c = rc.getLocation();
-        for(RobotInfo bot: nearbyBots){
-            if(bot.type == UnitType.CAT){
-                cat = bot.location;
-                if(rc.canAttack(bot.location)){
-                    rc.attack(bot.location);
-                }
-                Direction e = bot.location.directionTo(c);
-                if(rc.canMove(e)){
-                    rc.move(e);
-                }
-                MapLocation loc = Utils.closestCell5x5(rc.getLocation(), bot.location);
-                if(rc.canPlaceDirt(loc)){
-                    rc.placeDirt(loc);
-                }
-            }else if(bot.team != myTeam){
-                cat = bot.location;
-                if(rc.canAttack(bot.location)){
-                    rc.attack(bot.location);
-                }
-                Direction e = bot.location.directionTo(c);
-                if(rc.canMove(e)){
-                    rc.move(e);
-                }
-                MapLocation loc = Utils.closestCell5x5(rc.getLocation(), bot.location);
-                if(rc.canPlaceDirt(loc)){
-                    rc.placeDirt(loc);
+        // --- 1️⃣ Filter threats ---
+        RobotInfo[] threats = Utils.filterThreats(nearbyBots,myTeam);
+        if (threats.length != 0){ 
+
+            // --- 2️⃣ Pick the highest priority target ---
+            RobotInfo target = threats[0];
+            for (RobotInfo r : threats) {
+                if (r.type == UnitType.CAT ||
+                    r.location.distanceSquaredTo(rc.getLocation())
+                    < target.location.distanceSquaredTo(rc.getLocation())) {
+                    target = r;
                 }
             }
+
+            // --- 3️⃣ ATTACK FIRST ---
+            if (rc.canAttack(target.location)) {
+                rc.attack(target.location);
+            }
+
+            // --- 4️⃣ Compute escape direction ---
+            Direction escape = bestEscapeDir(rc, threats);
+            boolean movedOrDug = false;
+
+            // 4a. Dig if blocking escape
+            if (escape != Direction.CENTER) {
+                MapLocation dirt = Utils.blockingDirt3x3(rc, escape);
+                if (dirt != null &&
+                    Utils.shouldDig3x3(rc, escape, threats) &&
+                    rc.canRemoveDirt(dirt)) {
+
+                    rc.removeDirt(dirt);
+                    movedOrDug = true;
+                }
+            }
+
+            // 4b. Move if we didn’t dig
+            if (!movedOrDug && escape != Direction.CENTER) {
+                Direction moveDir = bugEscape(rc, escape);
+                if (moveDir != Direction.CENTER && rc.canMove(moveDir)) {
+                    rc.move(moveDir);
+                    movedOrDug = true;
+                }
+            }
+
+            // --- 5️⃣ Place defensive dirt (always attempted) ---
+            MapLocation place =
+                rc.getLocation().add(
+                    target.location.directionTo(rc.getLocation())
+                );
+
+            if (place != null && rc.canPlaceDirt(place)) {
+                rc.placeDirt(place);
+            }
         }
-        c = rc.getLocation();
-        if(cat != null && rc.canAttack(cat)){
-            rc.attack(cat);
-        }
+
+
+        MapLocation c = rc.getLocation();
         Log.info("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
-        int i = 0; 
-        while(spawned < Constants.MAX_SPAWNED_RATS && i < 10){
-            Direction newDir = Constants.directions[rng.nextInt(Constants.directions.length)];
-            MapLocation newLoc = currentLoc.translate(newDir.dx*GameConstants.BUILD_DISTANCE_SQUARED, newDir.dy*GameConstants.BUILD_DISTANCE_SQUARED);
-            if(rc.canBuildRat(newLoc)){
-                rc.buildRat(newLoc);
-                spawned++;
-                break;
-            }
-            i++;
+        if (spawned < Constants.MAX_SPAWNED_RATS) {
+            trySpawnRat(rc, currentLoc, nearbyBots);
+            spawned++;
         }
-        i = 0; 
-        if(rc.getCurrentRatCost() <= Constants.ALLOW_BUILD && rc.getAllCheese() > Constants.MINIMUM_TO_BUILD){
-            while(i < 10){
-                Direction newDir = Constants.directions[rng.nextInt(Constants.directions.length)];
-                MapLocation newLoc = currentLoc.translate(newDir.dx*GameConstants.BUILD_DISTANCE_SQUARED, newDir.dy*GameConstants.BUILD_DISTANCE_SQUARED);
-                if(rc.canBuildRat(newLoc)){
-                    rc.buildRat(newLoc);
-                    break;
-                }
-                i++;
-            }
+
+        if (rc.getCurrentRatCost() <= Constants.ALLOW_BUILD &&
+            rc.getAllCheese() > Constants.MINIMUM_TO_BUILD) {
+
+            trySpawnRat(rc, currentLoc, nearbyBots);
         }
         Message[] messages = rc.readSqueaks(rc.getRoundNum() -1);
         for(Message message: messages){

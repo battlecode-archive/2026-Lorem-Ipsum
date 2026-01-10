@@ -1,7 +1,14 @@
 package botv1fighter3.utils;
 
+import java.util.Arrays;
+
 import battlecode.common.Direction;
+import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
+import battlecode.common.RobotController;
+import battlecode.common.RobotInfo;
+import battlecode.common.Team;
+import battlecode.common.UnitType;
 
 public class Utils {
     public static int idx(int x, int y, int mapHeight) {
@@ -90,6 +97,80 @@ public class Utils {
         return new MapLocation(center.x + bestDx,
                             center.y + bestDy);
     }
+
+    public static RobotInfo[] filterThreats(RobotInfo[] nearby, Team myTeam) {
+        RobotInfo[] threats = new RobotInfo[nearby.length];
+        int cnt = 0;
+        for (RobotInfo r : nearby) {
+            if (r.team != myTeam) {
+                threats[cnt++] = r;
+            }
+        }
+        return Arrays.copyOf(threats, cnt);
+    }
+
+    public static MapLocation[] leadingEdge3x3(MapLocation center, Direction d) {
+        int dx = d.dx, dy = d.dy;
+
+        if (dx == 0 && dy == 0) return new MapLocation[0];
+
+        if (dx != 0 && dy != 0) {
+            // Diagonal → 3 tiles on corner edge
+            return new MapLocation[]{
+                new MapLocation(center.x + dx, center.y + dy),
+                new MapLocation(center.x + dx, center.y),
+                new MapLocation(center.x, center.y + dy)
+            };
+        }
+
+        if (dx != 0) {
+            // Horizontal
+            return new MapLocation[]{
+                new MapLocation(center.x + dx, center.y - 1),
+                new MapLocation(center.x + dx, center.y),
+                new MapLocation(center.x + dx, center.y + 1)
+            };
+        }
+
+        // Vertical
+        return new MapLocation[]{
+            new MapLocation(center.x - 1, center.y + dy),
+            new MapLocation(center.x,     center.y + dy),
+            new MapLocation(center.x + 1, center.y + dy)
+        };
+    }
+    public static MapLocation blockingDirt3x3(
+        RobotController rc,
+        Direction escape) throws GameActionException {
+
+        MapLocation me = rc.getLocation();
+        MapLocation[] edge = leadingEdge3x3(me, escape);
+
+        for (MapLocation loc : edge) {
+            if (!rc.onTheMap(loc)) return loc; // map edge blocks
+            if (rc.canRemoveDirt(loc)) return loc;
+        }
+        return null;
+    }
+
+    public static boolean shouldDig3x3(
+        RobotController rc,
+        Direction escape,
+        RobotInfo[] threats) throws GameActionException {
+
+        MapLocation me = rc.getLocation();
+        MapLocation after = me.add(escape);
+
+        int before = 0, future = 0;
+        for (RobotInfo e : threats) {
+            int w = (e.type == UnitType.CAT) ? 4 : 1;
+            before += w * me.distanceSquaredTo(e.location);
+            future += w * after.distanceSquaredTo(e.location);
+        }
+        return future > before;
+    }
+
+
 
 
 }

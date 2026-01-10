@@ -24,12 +24,8 @@ public class BabyRat extends GamePiece {
     MapLocation cheeseTarget;
     boolean canBreakDirt;
 
-    public byte[] tileState;
-
     public BabyRat(battlecode.common.RobotController rc, boolean cb) throws GameActionException{
         super(rc);
-        int a = rc.getMapWidth() * rc.getMapHeight();
-        tileState = new byte[a];
         this.canBreakDirt = cb;
     }
 
@@ -107,21 +103,6 @@ public class BabyRat extends GamePiece {
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-
-    public void updateMap() throws GameActionException {
-        for (MapLocation loc : rc.getAllLocationsWithinRadiusSquared(this.currentLocation, rc.getType().visionConeRadiusSquared)) {
-            int i = Utils.idx(loc.x, loc.y, rc.getMapHeight());
-            if (rc.canSenseLocation(loc)) {
-                if (rc.senseMapInfo(loc).isWall()) {
-                    tileState[i] = Constants.tileStates.WALL;
-                }else if(rc.senseMapInfo(loc).isDirt()){
-                    tileState[i] = Constants.tileStates.DIRT;
-                } else {
-                    tileState[i] = Constants.tileStates.PASSABLE;
                 }
             }
         }
