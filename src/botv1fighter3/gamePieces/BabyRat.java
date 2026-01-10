@@ -4,6 +4,7 @@ package botv1fighter3.gamePieces;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
+import battlecode.common.RobotInfo;
 import botv1fighter3.utils.Constants;
 import botv1fighter3.utils.Log;
 import botv1fighter3.utils.ReportInfo;
@@ -112,8 +113,13 @@ public class BabyRat extends GamePiece {
     // Combat
     // ------------------------------------------------------------------------
     //Type: 0 = baby rat, 2 = cat, 3 = rat king
-    public void attemptAttack(int targetType, MapLocation loc){
+    public void attemptAttack(int targetType, MapLocation loc) throws GameActionException{
+        RobotInfo[] info = rc.senseNearbyRobots(loc,1, myTeam.opponent());
+        if(info.length != 0){
 
+        }else{
+            
+        }
     }
 
 
