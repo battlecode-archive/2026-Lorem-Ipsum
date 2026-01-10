@@ -119,11 +119,10 @@ public class RatKing extends GamePiece {
     public void tick() throws GameActionException{
         updateMap();
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
-        // --- 1️⃣ Filter threats ---
-        RobotInfo[] threats = Utils.filterThreats(nearbyBots,myTeam);
-        if (threats.length != 0){ 
+        RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);
+        if (threats.length > 0) {
 
-            // --- 2️⃣ Pick the highest priority target ---
+            // 1. Attack highest priority target
             RobotInfo target = threats[0];
             for (RobotInfo r : threats) {
                 if (r.type == UnitType.CAT ||
@@ -133,28 +132,26 @@ public class RatKing extends GamePiece {
                 }
             }
 
-            // --- 3️⃣ ATTACK FIRST ---
             if (rc.canAttack(target.location)) {
                 rc.attack(target.location);
             }
 
-            // --- 4️⃣ Compute escape direction ---
+            // 2. Move away optimally
             Direction escape = bestEscapeDir(rc, threats);
             boolean movedOrDug = false;
 
-            // 4a. Dig if blocking escape
+            // 1. Dig if blocking escape
             if (escape != Direction.CENTER) {
                 MapLocation dirt = Utils.blockingDirt3x3(rc, escape);
-                if (dirt != null &&
-                    Utils.shouldDig3x3(rc, escape, threats) &&
-                    rc.canRemoveDirt(dirt)) {
+                if (dirt != null && Utils.shouldDig3x3(rc, escape, threats)
+                    && rc.canRemoveDirt(dirt)) {
 
                     rc.removeDirt(dirt);
                     movedOrDug = true;
                 }
             }
 
-            // 4b. Move if we didn’t dig
+            // 2. Move if we didn't dig
             if (!movedOrDug && escape != Direction.CENTER) {
                 Direction moveDir = bugEscape(rc, escape);
                 if (moveDir != Direction.CENTER && rc.canMove(moveDir)) {
@@ -163,16 +160,25 @@ public class RatKing extends GamePiece {
                 }
             }
 
-            // --- 5️⃣ Place defensive dirt (always attempted) ---
+            // 3. ALWAYS attempt dirt placement
+            target = threats[0];
+            for (RobotInfo r : threats) {
+                if (r.type == UnitType.CAT ||
+                    r.location.distanceSquaredTo(rc.getLocation())
+                    < target.location.distanceSquaredTo(rc.getLocation())) {
+                    target = r;
+                }
+            }
+
             MapLocation place =
-                rc.getLocation().add(
-                    target.location.directionTo(rc.getLocation())
-                );
+                Utils.closestCell5x5(rc.getLocation(), target.location);
 
             if (place != null && rc.canPlaceDirt(place)) {
                 rc.placeDirt(place);
             }
+
         }
+
 
 
         MapLocation c = rc.getLocation();
