@@ -151,7 +151,7 @@ public class BabyRat extends GamePiece {
     // ------------------------------------------------------------------------
     public void moveToTarget(MapLocation target) throws GameActionException {
         if (this.currentLocation.equals(target)){ 
-            if(rSTATE == Constants.BABY_STATES.MINE){
+            if(rc.canTurn()){
                 dir = dir.rotateRight();
                 rc.turn(dir);
             }
@@ -379,7 +379,7 @@ public class BabyRat extends GamePiece {
     private boolean isHardBlocked(MapLocation loc) {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return true;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
-        return tileState[idx] == Constants.tileStates.WALL;
+        return (tileState[idx] == Constants.tileStates.WALL || (tileState[idx] == Constants.tileStates.DIRT && !canBreakDirt));
     }
     
     boolean blockedTwoSteps(MapLocation from, MapLocation to) {

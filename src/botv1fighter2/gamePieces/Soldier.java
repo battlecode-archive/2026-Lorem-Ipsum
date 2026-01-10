@@ -16,6 +16,7 @@ public class Soldier extends BabyRat {
     int reportI = 0;
     int lastCatSighting = 0;
     int timeSpentScouting = 0;
+    int timeAttacking = 0;
     MapLocation enemySpawn;
     MapLocation targLoc;
     MapLocation reportedLoc;
@@ -77,13 +78,14 @@ public class Soldier extends BabyRat {
                 }
             }else if(bot.team != myTeam){
                 //Enemy
-                if(!blockedTwoSteps(currentLocation,bot.location) && dist < nearestEnemyDist){
+                if(nearestEnemyDist <= 4 /*(adjacent*/ || (!blockedTwoSteps(currentLocation,bot.location)) && dist < nearestEnemyDist){
                     rSTATE = Constants.BABY_STATES.ATTAK;
                     reportedLoc = bot.location;
                     reportKing = bot.getType() == UnitType.RAT_KING;
                     nearestEnemyDist = dist;
-                    Log.stateChange(2, rSTATE);
                     Log.info("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
+                    Log.stateChange(2, rSTATE);
+                    timeAttacking = 0;
                     if(rc.canAttack(bot.location)){
                         rc.attack(bot.location);
                     }
@@ -92,6 +94,7 @@ public class Soldier extends BabyRat {
                 //no need to attack
                 rSTATE = Constants.BABY_STATES.SCOUT;
                 Log.stateChange(2, rSTATE);
+                timeAttacking = 0;
             }
         }
 
@@ -143,17 +146,28 @@ public class Soldier extends BabyRat {
                 Log.stateChange(2, rSTATE);
             }
         }else if(rSTATE == Constants.BABY_STATES.ATTAK){
+            timeAttacking +=1;
+            if(timeAttacking >Constants.MAX_ATTACK_TIME){
+                timeAttacking = 0;
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(2, rSTATE);
+            }
             if(rc.canTurn()){
                 Direction d = currentLocation.directionTo(reportedLoc);
                 if(d != Direction.CENTER)
                     dir = currentLocation.directionTo(reportedLoc);
                     rc.turn(dir);
             }
-            MapLocation attackLoc = Utils.closestCellx3(reportedLoc, currentLocation);
+            MapLocation attackLoc;
+            if(reportKing){ 
+                attackLoc = Utils.closestCellx3(reportedLoc, currentLocation);
+            }else{
+                attackLoc = reportedLoc;
+            }
             if(rc.canAttack(attackLoc)){
                 rc.attack(attackLoc);
             }
-            if(!!blockedTwoSteps(currentLocation,reportedLoc)){
+            if(!blockedTwoSteps(currentLocation,reportedLoc) || currentLocation.distanceSquaredTo(attackLoc) <=4){
                 if(!(reportKing && Utils.isAdjacentToRatKing(currentLocation, reportedLoc)))
                     moveToTarget(reportedLoc);
             }else{
