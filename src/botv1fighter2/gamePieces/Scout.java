@@ -112,12 +112,12 @@ public class Scout extends BabyRat {
                 Log.stateChange(0, rSTATE);
             }
             //REPORT
-            /*if(bot.type == UnitType.RAT_KING && bot.getTeam() != myTeam){
+            if(bot.type == UnitType.RAT_KING && bot.getTeam() != myTeam){
                 //ENEMY RAT KING!!!!!!!!!!!!!!!!!!
                 MapLocation theLoc = bot.location;
                 boolean exists = false;
                 for(int i = 0; i < ratKingI; i++){
-                    if(ratKingLoc[i].equals(theLoc)){
+                    if(ratKingsid[i]==bot.ID){
                         exists = true;
                         break;
                     }
@@ -131,12 +131,12 @@ public class Scout extends BabyRat {
                         report.id = bot.ID;
                         reports[reportI] = report;
                         reportI += 1;
-                        Log.stateChange("New mine found. Switching to REPORT state");
+                        Log.stateChange(0,rSTATE);
                     }else{
                         Log.warn("New mine found, but WAYY too manyr eports");
                     }
                 }            
-            }*/
+            }
         }
         
         if(rSTATE == Constants.BABY_STATES.SCOUT){

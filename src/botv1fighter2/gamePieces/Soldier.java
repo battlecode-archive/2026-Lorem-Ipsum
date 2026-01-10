@@ -18,7 +18,7 @@ public class Soldier extends BabyRat {
     int timeSpentScouting = 0;
     int timeAttacking = 0;
     MapLocation enemySpawn;
-    MapLocation targLoc;
+    int targetKingI = -1; //-1 = enemy spawn, -2 = our king, 0-4 means enemy king confirmed lok
     MapLocation reportedLoc;
     boolean reportKing = false;
 
@@ -32,9 +32,14 @@ public class Soldier extends BabyRat {
         //Enemy spawn or our rat king at random.
         if(rng.nextFloat() < Constants.SOLDIER_AGRESSIVENESS){
             //rush enemy king
-            targLoc = enemySpawn;
+            if(ratKingI != 0){
+                //has a rat king repor
+                targetKingI = rng.nextInt(ratKingI);
+            }else{
+                targetKingI = -1; //enemy spanw;
+            }
         }else{
-            targLoc = ourRatKing;
+            targetKingI = -2;
         }
     }
 
@@ -96,6 +101,19 @@ public class Soldier extends BabyRat {
                 Log.stateChange(2, rSTATE);
                 timeAttacking = 0;
             }
+        }
+
+        MapLocation targLoc;
+        switch(targetKingI){
+            case -1: //enemy spanw
+                targLoc = enemySpawn;
+                break;
+            case -2: //our king
+                targLoc = ourRatKing;
+                break;
+            default:// other rat king
+                targLoc = ratKingLoc[targetKingI];
+                break;
         }
 
         if(rSTATE == Constants.BABY_STATES.SCOUT){

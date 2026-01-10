@@ -16,6 +16,7 @@ public class BabyRat extends GamePiece {
     public MapLocation[] mines = new MapLocation[10];
     public MapLocation[] catLoc = new MapLocation[10];
     public MapLocation[] ratKingLoc = new MapLocation[6];
+    public int[] ratKingsid = new int[6];
     int mineI = 0;
     int catI = 0;
     int ratKingI = 0;
@@ -64,7 +65,7 @@ public class BabyRat extends GamePiece {
                     }
 
                 }else if(a.type == 2){
-                    //Gold Mine!
+                    //Cats!
                     boolean exists = false;
                     for(MapLocation loc: catLoc){
                         if (a.loc.equals(loc)){
@@ -82,10 +83,10 @@ public class BabyRat extends GamePiece {
                     }
 
                 }else if(a.type == 3){
-                    //Gold Mine!
+                    //Rat King!
                     boolean exists = false;
-                    for(MapLocation loc: ratKingLoc){
-                        if (a.loc.equals(loc)){
+                    for(int id: ratKingsid){
+                        if (a.id == id){
                             exists = true;
                             break;
                         }
@@ -97,8 +98,15 @@ public class BabyRat extends GamePiece {
                         }else{
                             Log.warn("Too many Rat Kings ts cooked");
                         }
+                    }else{
+                        //update new    
+                        for(int j = 0; j < ratKingI; j++){
+                            if(ratKingsid[j] == a.id){
+                                ratKingLoc[j] = a.loc;
+                                break;
+                            }
+                        }
                     }
-
                 }
             }
         }

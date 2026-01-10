@@ -9,6 +9,7 @@ import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv1fighter2.utils.*;
+import botv1fighter2.utils.ReportInfo.DecodedObject;
 
 public class RatKing extends GamePiece {
     int spawned = 0;
@@ -16,7 +17,7 @@ public class RatKing extends GamePiece {
         super(rc);
     }
     int reportI = 0;
-    int[] recievedReports = new int[50];
+    DecodedObject[] recievedReports = new DecodedObject[50];
     public void writeArray(int bitNum, int numBits, int value) throws GameActionException{
         int startIdx = bitNum / 10;
         int endIdx = (bitNum + numBits - 1) / 10;
@@ -103,19 +104,47 @@ public class RatKing extends GamePiece {
             if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE < 640){
                 int stuff = message.getBytes();
                 boolean recievedAlready = false;
-                for(int r: recievedReports){
-                    if(r == stuff){
-                        recievedAlready = true;
+                DecodedObject daReport = ReportInfo.decode(stuff);
+                int j = 0;
+                switch(daReport.type){
+                    case 1:
+                        //Gold mine
+                        for(j = 0; j < reportI; j++){
+                            DecodedObject r = recievedReports[j];
+                            if(r.loc.equals(daReport.loc)){
+                                recievedAlready = true;
+                                break;
+                            }
+                            j+=1;
+                        }
                         break;
-                    }
+                    case 2:
+                        //cat
+                        //Should not happen for now
+                        break;
+                    case 3:
+                        for(j = 0; j < reportI; j++){
+                            DecodedObject r = recievedReports[j];
+                            if(r.id == daReport.id){
+                                recievedAlready = true;
+                                break;
+                            }
+                        }
+                        break;
+                    default:
+                        Log.warn("This is very wierd... recieved report that doesn't exist?");
                 }
                 if(!recievedAlready){
                     writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
                     Log.info("RECIEVE & STORED REPORT");
-                    recievedReports[i]=stuff;
+                    recievedReports[i]=daReport;
                     reportI += 1;
                 }else{
-                    Log.info("RECIEVED REPORT, DUPLICATE");
+                    if(daReport.type == 3){
+                        writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + j*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
+                    }else{
+                        Log.info("RECIEVED REPORT, DUPLICATE");
+                    }
                 }
             }else{
                 Log.info("RECIEVED REPORT, NO SPACE TO WRITE");
