@@ -59,7 +59,7 @@ public class Constants {
     public static final int MAX_ATTACK_TIME = 2;
     public static final int SOLDIER_DEFENSE_DIST = 10;
 
-    public static final boolean LOG_STATE_CHANGE = true;
+    public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = false;
-    public static final boolean LOG_INFO = true;
+    public static final boolean LOG_INFO = false;
 }
