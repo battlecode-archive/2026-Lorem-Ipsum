@@ -20,7 +20,7 @@ public class Scout extends BabyRat {
     MapLocation targLoc;
 
     public Scout(battlecode.common.RobotController rc) throws GameActionException{
-        super(rc);
+        super(rc,false);
         setTarget();
         enemySpawn = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
     }

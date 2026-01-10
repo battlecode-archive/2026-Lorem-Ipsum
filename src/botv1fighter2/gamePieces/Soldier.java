@@ -22,7 +22,7 @@ public class Soldier extends BabyRat {
     boolean reportKing = false;
 
     public Soldier(battlecode.common.RobotController rc) throws GameActionException{
-        super(rc);
+        super(rc,true);
         updateSharedInformation();
         enemySpawn = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
         setTarget();

@@ -21,17 +21,19 @@ public class BabyRat extends GamePiece {
     int ratKingI = 0;
     int cheeseDistSq = -1;
     MapLocation cheeseTarget;
+    boolean canBreakDirt;
 
     public byte[] tileState;
 
-    public BabyRat(battlecode.common.RobotController rc) throws GameActionException{
+    public BabyRat(battlecode.common.RobotController rc, boolean cb) throws GameActionException{
         super(rc);
         int a = rc.getMapWidth() * rc.getMapHeight();
         tileState = new byte[a];
+        this.canBreakDirt = cb;
     }
 
     public void updateSharedInformation() throws GameActionException{
-        currentLocation = rc.getLocation();
+        this.currentLocation = rc.getLocation();
         MapLocation e = new MapLocation(readArray(0, 6), readArray(6, 6));
         if(!e.equals(ourRatKing)){
             ourRatKing = e;
@@ -103,13 +105,15 @@ public class BabyRat extends GamePiece {
     }
 
     public void updateMap() throws GameActionException {
-        for (MapLocation loc : rc.getAllLocationsWithinRadiusSquared(currentLocation, rc.getType().visionConeRadiusSquared)) {
+        for (MapLocation loc : rc.getAllLocationsWithinRadiusSquared(this.currentLocation, rc.getType().visionConeRadiusSquared)) {
             int i = Utils.idx(loc.x, loc.y, rc.getMapHeight());
             if (rc.canSenseLocation(loc)) {
-                if (rc.senseMapInfo(loc).isDirt() || rc.senseMapInfo(loc).isWall()/*NEED SOMETHING HERE TO CHECK IF WALL OR DIRT */) {
-                    tileState[i] = Constants.BLOCKED;
+                if (rc.senseMapInfo(loc).isWall()) {
+                    tileState[i] = Constants.tileStates.WALL;
+                }else if(rc.senseMapInfo(loc).isDirt()){
+                    tileState[i] = Constants.tileStates.DIRT;
                 } else {
-                    tileState[i] = Constants.PASSABLE;
+                    tileState[i] = Constants.tileStates.PASSABLE;
                 }
             }
         }
@@ -146,7 +150,7 @@ public class BabyRat extends GamePiece {
     // MOVEMENT METHOD
     // ------------------------------------------------------------------------
     public void moveToTarget(MapLocation target) throws GameActionException {
-        if (currentLocation.equals(target)){ 
+        if (this.currentLocation.equals(target)){ 
             if(rSTATE == Constants.BABY_STATES.MINE){
                 dir = dir.rotateRight();
                 rc.turn(dir);
@@ -155,11 +159,11 @@ public class BabyRat extends GamePiece {
         }
 
         // 1. STUCK DETECTION (Anti-Blob Logic)
-        if (lastLoc != null && lastLoc.equals(currentLocation)) {
+        if (lastLoc != null && lastLoc.equals(this.currentLocation)) {
             stuckTurns++;
         } else {
             stuckTurns = 0;
-            lastLoc = currentLocation;
+            lastLoc = this.currentLocation;
         }
 
         // If we are stuck in a blob for > 2 turns, move RANDOMLY to break it
@@ -175,8 +179,8 @@ public class BabyRat extends GamePiece {
             resetBugging(target);
         }
 
-        int distToTarget = currentLocation.distanceSquaredTo(target);
-        Direction dirToTarget = currentLocation.directionTo(target);
+        int distToTarget = this.currentLocation.distanceSquaredTo(target);
+        Direction dirToTarget = this.currentLocation.directionTo(target);
 
         // 3. CLOSE RANGE (Just step on it)
         if (distToTarget <= 2) {
@@ -189,7 +193,7 @@ public class BabyRat extends GamePiece {
 
         // DIRECT MODE
         if (!isBugging) {
-            MapLocation nextStep = currentLocation.add(dirToTarget);
+            MapLocation nextStep = this.currentLocation.add(dirToTarget);
             if (isHardBlocked(nextStep)) {
                 // True wall → bug
                 startBugging(target);
@@ -210,15 +214,15 @@ public class BabyRat extends GamePiece {
         // 5. BUGGING MODE
         
         // Loop Check
-        if (currentLocation.equals(bugStartLocation) && stuckTurns == 0) {
+        if (this.currentLocation.equals(bugStartLocation) && stuckTurns == 0) {
             clockwise = !clockwise; // Flip direction
             java.util.Arrays.fill(bugVisited, false); 
         }
 
         // Exit Condition (M-Line)
-        MapLocation nextDirect = currentLocation.add(dirToTarget);
+        MapLocation nextDirect = this.currentLocation.add(dirToTarget);
         if (distToTarget < bugStartDistSq && isPassable(nextDirect)) {
-            if (isOnMLine(currentLocation, bugStartLocation, target)) {
+            if (isOnMLine(this.currentLocation, bugStartLocation, target)) {
                 // Try to exit. Use tryMove to avoid getting blocked by a single friend.
                 if (tryMove(dirToTarget)) {
                     isBugging = false;
@@ -248,7 +252,7 @@ public class BabyRat extends GamePiece {
 
         // Find the "Perfect" Bug Path based on Walls
         for (int i = 0; i < 8; i++) {
-            MapLocation loc = currentLocation.add(tryDir);
+            MapLocation loc = this.currentLocation.add(tryDir);
             int idx = Utils.idx(loc.x, loc.y, mapHeight);
             
             if (isPassable(loc)) {
@@ -265,10 +269,9 @@ public class BabyRat extends GamePiece {
         if (bestDir != null) {
             // ANTI-BUMPING LOGIC:
             // 1. Try the perfect direction
-            MapLocation next = currentLocation.add(bestDir);
+            MapLocation next = this.currentLocation.add(bestDir);
             if (!isHardBlocked(next)) {
-                if (rc.canMove(bestDir)) {
-                    moveAndUpdate(bestDir);
+                if (moveAndUpdate(bestDir)) {
                     bugLastMoveDir = bestDir;
                 } else {
                     // Robot in the way → WAIT, do not rotate bug direction
@@ -280,7 +283,7 @@ public class BabyRat extends GamePiece {
             // This creates a "double lane" around the wall
             else {
                 Direction wideDir = clockwise ? bestDir.rotateLeft() : bestDir.rotateRight();
-                if (rc.canMove(wideDir) && isPassable(currentLocation.add(wideDir))) {
+                if (rc.canMove(wideDir) && isPassable(this.currentLocation.add(wideDir))) {
                     moveAndUpdate(wideDir);
                     // Do NOT update bugLastMoveDir to this wide dir, 
                     // or we might lose the wall reference. Keep the "ideal" one.
@@ -296,14 +299,14 @@ public class BabyRat extends GamePiece {
 
     // NEW: Tries center, then left/right. Returns true if moved.
     private boolean tryMove(Direction d) throws GameActionException {
-        if (rc.canMove(d)) {
-            return moveAndUpdate(d);
+        if (moveAndUpdate(d)) {
+            return true;
         }
-        if (rc.canMove(d.rotateLeft())) {
-            return moveAndUpdate(d.rotateLeft());
+        if (moveAndUpdate(d.rotateLeft())) {
+            return true;
         }
-        if (rc.canMove(d.rotateRight())) {
-            return moveAndUpdate(d.rotateRight());
+        if (moveAndUpdate(d.rotateLeft())) {
+            return true;
         }
         return false;
     }
@@ -319,26 +322,38 @@ public class BabyRat extends GamePiece {
 
     private void startBugging(MapLocation target) {
         isBugging = true;
-        bugStartLocation = currentLocation;
-        bugStartDistSq = currentLocation.distanceSquaredTo(target);
-        bugLastMoveDir = currentLocation.directionTo(target);
+        bugStartLocation = this.currentLocation;
+        bugStartDistSq = this.currentLocation.distanceSquaredTo(target);
+        bugLastMoveDir = this.currentLocation.directionTo(target);
         clockwise = true; 
-        int idx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
+        int idx = Utils.idx(this.currentLocation.x, this.currentLocation.y, mapHeight);
         if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
     }
 
-    private  boolean moveAndUpdate(Direction d) throws GameActionException {
-        if(!rc.canMove(d)) return false;
+    private boolean moveAndUpdate(Direction d) throws GameActionException {
+        MapLocation e = this.currentLocation.add(d);
+        if(!Utils.inBounds(e.x, e.y, mapHeight, mapWidth)) return false;
+        int idx = Utils.idx(e.x, e.y, mapHeight);
+        if(!(canBreakDirt && tileState[idx] == Constants.tileStates.DIRT) && !rc.canMove(d)){ 
+            return false;
+        }else if(canBreakDirt && tileState[idx] == Constants.tileStates.DIRT){
+            if(rc.canRemoveDirt(e)){
+                if(!rc.isMovementReady()) return false;
+                rc.removeDirt(e);
+            }else{
+                return false;
+            }
+        }
         rc.move(d);
         if(cheeseDistSq != -1){
-            cheeseDistSq = cheeseDistSq + 2*(d.dx*(currentLocation.x-cheeseTarget.x) + d.dy*(currentLocation.y-cheeseTarget.y)) + d.dx*d.dx + d.dy*d.dy;
+            cheeseDistSq = cheeseDistSq + 2*(d.dx*(this.currentLocation.x-cheeseTarget.x) + d.dy*(this.currentLocation.y-cheeseTarget.y)) + d.dx*d.dx + d.dy*d.dy;
         }
-        currentLocation = currentLocation.add(d);
+        this.currentLocation = this.currentLocation.add(d);
         this.dir = d;
         // rc.turn(d); // Optional depending on bytecode
         
         if (isBugging) {
-            int idx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
+            idx = Utils.idx(this.currentLocation.x, this.currentLocation.y, mapHeight);
             if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
         }
         return true;
@@ -347,7 +362,7 @@ public class BabyRat extends GamePiece {
     private boolean isPassable(MapLocation loc) {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return false;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
-        return tileState[idx] != Constants.BLOCKED;
+        return tileState[idx] != Constants.tileStates.WALL;
     }
 
     private boolean isOnMLine(MapLocation curr, MapLocation start, MapLocation end) {
@@ -364,7 +379,7 @@ public class BabyRat extends GamePiece {
     private boolean isHardBlocked(MapLocation loc) {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return true;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
-        return tileState[idx] == Constants.BLOCKED;
+        return tileState[idx] == Constants.tileStates.WALL;
     }
     
     boolean blockedTwoSteps(MapLocation from, MapLocation to) {
