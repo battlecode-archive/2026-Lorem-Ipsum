@@ -3,6 +3,7 @@ package botv1fighter4.gamePieces;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
@@ -45,6 +46,27 @@ public class Soldier extends BabyRat {
         attemptRatKing();
         updateSharedInformation();
         updateMap();
+        int rawCheese = rc.getRawCheese();
+        if(rc.canTransferCheese(nearestKing(), rawCheese)){
+            rc.transferCheese(nearestKing(), rawCheese);
+            rSTATE = Constants.BABY_STATES.SCOUT;
+            Log.info("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
+            Log.stateChange(2, rSTATE);
+        }
+        MapInfo[] mapInfos = rc.senseNearbyMapInfos(4);
+        for (MapInfo mapInfo : mapInfos) {
+            if(rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
+                //collect cheese
+                MapLocation theLoc = mapInfo.getMapLocation();
+                int a = theLoc.distanceSquaredTo(currentLocation);
+                if(rSTATE != Constants.BABY_STATES.REPORT && cheeseDistSq == -1 || a < cheeseDistSq){
+                    cheeseTarget = theLoc;
+                    cheeseDistSq = a;
+                    rSTATE = Constants.BABY_STATES.MINE;
+                    Log.stateChange(2, rSTATE);
+                }
+            }
+        }
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         currentLocation = rc.getLocation();
@@ -105,7 +127,34 @@ public class Soldier extends BabyRat {
                 setTarget();
             }
         }else if(rSTATE == Constants.BABY_STATES.MINE){
-            Log.warn("No mining for soldiers");
+            moveToTarget(cheeseTarget);
+            if(rc.canSenseLocation(cheeseTarget)){
+                MapInfo a = rc.senseMapInfo(cheeseTarget);
+                if(a.getCheeseAmount() == 0){
+                    cheeseDistSq = -1;
+                    rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(2, rSTATE);
+                    setTarget();
+                }
+            }
+            if(rc.canPickUpCheese(cheeseTarget)){
+                rc.pickUpCheese(cheeseTarget);
+                cheeseDistSq = -1;
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(2, rSTATE);
+                rawCheese = rc.getRawCheese();
+                if(rawCheese > Constants.MAX_RAW_CHEESE){
+                    int removal = rawCheese-Constants.MAX_RAW_CHEESE;
+                    for(Direction e: Constants.directions){
+                        MapLocation dropLoc = currentLocation.add(e);
+                        if(rc.canTransferCheese(dropLoc, removal)){
+                            rc.transferCheese(dropLoc, removal);
+                            rawCheese-=removal;
+                            break;
+                        }
+                    }
+                }
+            }
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(nearestKing());
         }else if (rSTATE == Constants.BABY_STATES.CAT) {
