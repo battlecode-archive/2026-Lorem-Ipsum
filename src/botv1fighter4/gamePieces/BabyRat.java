@@ -505,7 +505,7 @@ public class BabyRat extends GamePiece {
 
 
 
-    private boolean canEnter(Direction d) throws GameActionException {
+    public boolean canEnter(Direction d) throws GameActionException {
         MapLocation next = currentLocation.add(d);
 
         if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) return false;

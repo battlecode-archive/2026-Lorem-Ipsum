@@ -162,19 +162,48 @@ public class Miner extends BabyRat {
             }
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(nearestKing());
-        }else if(rSTATE == Constants.BABY_STATES.CAT){
-            //MOVE TO ENEMY RAT KING
-            if(currentLocation.distanceSquaredTo(enemySpawn) < Constants.CAT_LURE_DIST){
-                moveToTarget(enemySpawn);
-            }else{
-                Direction d = currentLocation.directionTo(nearestEnemyInfo.location).rotateRight().rotateRight();
-                moveOrDig(d);
+        }else if (rSTATE == Constants.BABY_STATES.CAT) {
+            
+            boolean isThreateningKing = false;
+
+            // 1. Check if the cat is near any of our Rat Kings
+            if (nearestEnemyInfo != null) {
+                for (MapLocation kingLoc : ourRatKing) {
+                    // Check if King exists and Cat is within ~7 tiles (49 distSq)
+                    if (kingLoc != null && nearestEnemyInfo.location.distanceSquaredTo(kingLoc) <= 49) { 
+                        isThreateningKing = true;
+                        break;
+                    }
+                }
             }
-            lastCatSighting +=1;
-            if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
+
+            // 2. Decide Movement
+            if (isThreateningKing) {
+                // DEFEND: The Cat is too close to our King -> Attack (Move to engage)
+                moveToTarget(nearestEnemyInfo.location);
+            } else {
+                // LURE: The Cat is safe distance from King -> Kite it away
+                if (currentLocation.distanceSquaredTo(enemySpawn) < Constants.CAT_LURE_DIST) {
+                    moveToTarget(enemySpawn);
+                } else if (nearestEnemyInfo != null) {
+                    // Move Perpendicular (90 degrees) to the Cat
+                    Direction toCat = currentLocation.directionTo(nearestEnemyInfo.location);
+                    Direction d = toCat.rotateRight().rotateRight();
+
+                    // Simple check: if blocked right, try left
+                    if (!canEnter(d)) {
+                        d = toCat.rotateLeft().rotateLeft();
+                    }
+                    moveOrDig(d);
+                }
+            }
+
+            // 3. State Maintenance
+            lastCatSighting += 1;
+            if (lastCatSighting >= Constants.SCOUT_CAT_LURE) {
                 lastCatSighting = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
-                Log.stateChange(1, rSTATE);
+                Log.stateChange(0, rSTATE);
             }
         }else if(rSTATE == Constants.BABY_STATES.ATTAK){
             timeAttacking +=1;

@@ -64,7 +64,7 @@ public class Constants {
     public static final boolean LOG_WARN = true;
     public static final boolean LOG_INFO = false;
 
-    public static final int CAT_LURE_DIST = 25;
+    public static final int CAT_LURE_DIST = 50;
 
     public static final int SPAWN_NEWKING = 1800;
     public static final int MAX_CHEESE_PER_ATTACK = 16; 
