@@ -27,7 +27,7 @@ public class Scout extends BabyRat {
     MapLocation runCatLoc;
 
     public Scout(battlecode.common.RobotController rc) throws GameActionException{
-        super(rc,false);
+        super(rc,true);
         setTarget();
         enemySpawn = new MapLocation(mapWidth - 1 -currentLocation.x,mapHeight - 1 - currentLocation.y);
     }
@@ -131,9 +131,7 @@ public class Scout extends BabyRat {
                     Log.info("Enemy Spotted. Is rat king " + (enemyReportedKing ? "true" : "false") + " at x: " + (enemyReportedLocation.x + "") + " y: " + (enemyReportedLocation.y + ""));
                     Log.stateChange(0, rSTATE);
                     timeAttacking = 0;
-                    if(rc.canAttack(bot.location)){
-                        rc.attack(bot.location);
-                    }
+                    attemptAttack(enemyReportedKing ? 1 : 0,bot.location);
                 }
             }else if(rSTATE == Constants.BABY_STATES.ATTAK){
                 //no need to attack
@@ -254,9 +252,7 @@ public class Scout extends BabyRat {
             }else{
                 attackLoc = enemyReportedLocation;
             }
-            if(rc.canAttack(attackLoc)){
-                rc.attack(attackLoc);
-            }
+            attemptAttack(enemyReportedKing ? 1 : 0,attackLoc);
             if(!blockedTwoSteps(currentLocation,enemyReportedLocation) || currentLocation.distanceSquaredTo(attackLoc) <=4){
                 if(!(enemyReportedKing && Utils.isAdjacentToRatKing(currentLocation, enemyReportedLocation)))
                     moveToTarget(enemyReportedLocation);

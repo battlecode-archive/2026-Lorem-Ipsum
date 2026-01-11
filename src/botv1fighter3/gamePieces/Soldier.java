@@ -79,9 +79,7 @@ public class Soldier extends BabyRat {
                 rSTATE = Constants.BABY_STATES.CAT;
                 Log.stateChange(2, rSTATE);
                 MapLocation attackLoc = Utils.closestCell2x2(currentLocation, bot.location);
-                if(rc.canAttack(attackLoc)){
-                    rc.attack(attackLoc);
-                }
+                attemptAttack(2,attackLoc);
             }else if(bot.team != myTeam){
                 //Enemy
                 if(nearestEnemyDist <= 4 /*(adjacent*/ || (!blockedTwoSteps(currentLocation,bot.location)) && dist < nearestEnemyDist){
@@ -92,9 +90,8 @@ public class Soldier extends BabyRat {
                     Log.info("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
                     Log.stateChange(2, rSTATE);
                     timeAttacking = 0;
-                    if(rc.canAttack(bot.location)){
-                        rc.attack(bot.location);
-                    }
+                    attemptAttack(reportKing ? 1 : 0,bot.location);
+
                 }
             }else if(rSTATE == Constants.BABY_STATES.ATTAK){
                 //no need to attack
@@ -194,9 +191,8 @@ public class Soldier extends BabyRat {
             }else{
                 attackLoc = reportedLoc;
             }
-            if(rc.canAttack(attackLoc)){
-                rc.attack(attackLoc);
-            }
+            attemptAttack(reportKing ? 1 : 0,attackLoc);
+
             if(!blockedTwoSteps(currentLocation,reportedLoc) || currentLocation.distanceSquaredTo(attackLoc) <=4){
                 if(!(reportKing && Utils.isAdjacentToRatKing(currentLocation, reportedLoc)))
                     moveToTarget(reportedLoc);

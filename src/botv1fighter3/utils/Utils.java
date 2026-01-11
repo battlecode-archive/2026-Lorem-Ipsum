@@ -170,7 +170,9 @@ public class Utils {
         return future > before;
     }
 
-
+    static public int calculateCheeseNeeded(int damage){
+        return (int)Math.floor(Math.pow(damage-11,2)) + 1;
+    }
 
 
 }

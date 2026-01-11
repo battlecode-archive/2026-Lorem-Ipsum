@@ -115,13 +115,21 @@ public class BabyRat extends GamePiece {
     // ------------------------------------------------------------------------
     // Combat
     // ------------------------------------------------------------------------
-    //Type: 0 = baby rat, 2 = cat, 3 = rat king
+    //Type: 0 = baby rat, 1 = cat, 2 = rat king
     public void attemptAttack(int targetType, MapLocation loc) throws GameActionException{
         RobotInfo[] info = rc.senseNearbyRobots(loc,1, myTeam.opponent());
         if(info.length != 0){
-
+            RobotInfo eRobot = info[0];
+            int cheese = Utils.calculateCheeseNeeded(eRobot.health);
+            if(cheese <= Constants.MAX_CHEESE_PER_ATTACK){
+                if(rc.canAttack(loc,cheese)){
+                    rc.attack(loc,cheese);
+                }
+            }else if(rc.canAttack(loc)){
+                rc.attack(loc);
+            }
         }else{
-            
+            return;
         }
     }
 
@@ -413,6 +421,7 @@ public class BabyRat extends GamePiece {
 
     public void attemptRatKing() throws GameActionException{
         if(rc.getRoundNum() <Constants.SPAWN_NEWKING) return;
+        if(rc.getAllCheese() < Constants.RAT_KING_SPAWN_CHEESE) return;
         if(rc.canBecomeRatKing()){
             rc.becomeRatKing();
         }

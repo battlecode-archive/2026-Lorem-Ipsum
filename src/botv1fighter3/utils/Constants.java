@@ -44,6 +44,7 @@ public class Constants {
 
     public static final byte REPORT_BIT_SIZE = 18;
     public static final byte RAT_KINGS = 5;
+    public static final int RAT_KING_SPAWN_CHEESE = 350;
     public  static final byte RAT_KING_BIT_SIZE = 12;
 
     public static final byte SCOUT_CAT_LURE = 10;
@@ -51,11 +52,11 @@ public class Constants {
     public static final byte SCOUT_TARGET_RESET_TIME = 80;
     public static final byte SCOUT_TARGET_RESET_LOC = 5;
 
-    public static final float SCOUT_PROB = (float) 0.2;
-    public static final float MINE_PROB = (float) 0.3;
+    public static final float SCOUT_PROB = (float) 0.1;
+    public static final float MINE_PROB = (float) 0.4;
     //soldier probability is whatever is left
 
-    public static final float SOLDIER_AGRESSIVENESS = (float) 0.5; //chances of soldier rushing enemy king versus staying and protecting home king. 
+    public static final float SOLDIER_AGRESSIVENESS = (float) 0.2; //chances of soldier rushing enemy king versus staying and protecting home king. 
     public static final int MAX_ATTACK_TIME = 2;
     public static final int SOLDIER_DEFENSE_DIST = 10;
 
@@ -66,4 +67,5 @@ public class Constants {
     public static final int CAT_LURE_DIST = 25;
 
     public static final int SPAWN_NEWKING = 1800;
+    public static final int MAX_CHEESE_PER_ATTACK = 16; 
 }

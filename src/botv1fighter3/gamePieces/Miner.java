@@ -118,9 +118,7 @@ public class Miner extends BabyRat {
                     Log.info("Enemy Spotted. Is rat king " + (enemyReportedKing ? "true" : "false") + " at x: " + (enemyReportedLocation.x + "") + " y: " + (enemyReportedLocation.y + ""));
                     Log.stateChange(1, rSTATE);
                     timeAttacking = 0;
-                    if(rc.canAttack(bot.location)){
-                        rc.attack(bot.location);
-                    }
+                    attemptAttack(enemyReportedKing ? 1 : 0,enemyReportedLocation);
                 }
             }else if(rSTATE == Constants.BABY_STATES.ATTAK){
                 //no need to attack
@@ -201,9 +199,7 @@ public class Miner extends BabyRat {
             }else{
                 attackLoc = enemyReportedLocation;
             }
-            if(rc.canAttack(attackLoc)){
-                rc.attack(attackLoc);
-            }
+            attemptAttack(enemyReportedKing ? 1 : 0,attackLoc);
             if(!blockedTwoSteps(currentLocation,enemyReportedLocation) || currentLocation.distanceSquaredTo(attackLoc) <=4){
                 if(!(enemyReportedKing && Utils.isAdjacentToRatKing(currentLocation, enemyReportedLocation)))
                     moveToTarget(enemyReportedLocation);
