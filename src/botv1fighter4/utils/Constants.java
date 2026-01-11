@@ -22,7 +22,7 @@ public class Constants {
 
     public static final int MAX_SPAWNED_RATS = 30;
     public static final byte ALLOW_BUILD = 50;
-    public static final int MINIMUM_TO_BUILD = 200;
+    public static final int MINIMUM_TO_BUILD_COEFFICIENT = 4;
     public static class tileStates{
         public static final byte UNKNOWN = 0;
         public static final byte PASSABLE = 1;
