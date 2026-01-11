@@ -142,7 +142,7 @@ public class BabyRat extends GamePiece {
                 rc.attack(loc,cheese);
             }
         }else{
-            //if(manageRatnapping(info)) return;
+            if(manageRatnapping(info)) return;
             if(rc.canAttack(loc)){
                 rc.attack(loc);
             }
