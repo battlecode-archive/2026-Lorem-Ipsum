@@ -53,7 +53,7 @@ public class Constants {
     public static final byte SCOUT_TARGET_RESET_LOC = 5;
 
     public static final float SCOUT_PROB = (float) 0.2;
-    public static final float MINE_PROB = (float) 0.3;
+    public static final float MINE_PROB = (float) 0.2;
     //soldier probability is whatever is left
 
     public static final float SOLDIER_AGRESSIVENESS = (float) 0.5; //chances of soldier rushing enemy king versus staying and protecting home king. 

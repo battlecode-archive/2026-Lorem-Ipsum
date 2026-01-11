@@ -6,11 +6,11 @@ import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv1fighter4.utils.Constants;
-import botv1fighter4.utils.Log;
-import botv1fighter4.utils.ReportInfo;
-import botv1fighter4.utils.ReportInfo.DecodedObject;
-import botv1fighter4.utils.Utils;
+import botv1fighter3.utils.Constants;
+import botv1fighter3.utils.Log;
+import botv1fighter3.utils.ReportInfo;
+import botv1fighter3.utils.ReportInfo.DecodedObject;
+import botv1fighter3.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;
@@ -95,6 +95,7 @@ public class BabyRat extends GamePiece {
                     if(!exists){
                         if(ratKingI<6){
                             ratKingLoc[ratKingI] = a.loc;
+                            ratKingsid[ratKingI] = a.id;
                             ratKingI += 1;
                         }else{
                             Log.warn("Too many Rat Kings ts cooked");
@@ -140,14 +141,209 @@ public class BabyRat extends GamePiece {
             if(rc.canAttack(loc,cheese)){
                 rc.attack(loc,cheese);
             }
-        }else if(rc.canAttack(loc)){
-            rc.attack(loc);
         }else{
-            Log.info("At: " + rc.getLocation().x + " " + rc.getLocation().y);
+            //if(manageRatnapping(info)) return;
+            if(rc.canAttack(loc)){
+                rc.attack(loc);
+            }
         }
     
     }
+// ------------------------------------------------------------------------
+    // RATNAPPING LOGIC
+    // ------------------------------------------------------------------------
 
+    public boolean manageRatnapping(RobotInfo bot) throws GameActionException {
+        // 1. If we are already carrying, we MUST handle the throw (or drop).
+        // We return true so the bot doesn't try to attack while holding.
+        if (rc.getCarrying() != null) {
+            handleThrowing();
+            return true; 
+        }
+
+        // 2. If not carrying, check if we should pick up this specific bot.
+        if (bot != null) {
+            return checkForRatnapTargets(bot);
+        }
+        
+        return false;
+    }
+
+    private boolean checkForRatnapTargets(RobotInfo bot) throws GameActionException {
+        if (!rc.isActionReady()) return false;
+        
+        // Basic Validation
+        if (bot.getType() != UnitType.BABY_RAT) return false;
+        if (!rc.canCarryRat(bot.location)) return false;
+
+        boolean shouldGrab = false;
+
+        // -- DECISION LOGIC --
+        if (bot.team == rc.getTeam()) {
+            // Ally: Rescue only if very low HP and we are safe
+            if (bot.health < 20 && rc.getHealth() > 50) {
+                shouldGrab = true;
+            }
+        } else {
+            // Enemy: Grab if HP advantage OR Stealth
+            if (bot.health < rc.getHealth() || isTargetFacingAway(bot)) {
+                
+                // *** OPTIMIZATION HERE ***
+                // Only grab if we have a valid target to throw them at nearby.
+                // Biting deals 10 damage. Throwing deals >10 damage ONLY if:
+                // 1. Hits a Cat (Instant Kill)
+                // 2. Hits an object within 4 tiles (Collision Dmg >= 16)
+                if (hasGoodThrowTarget()) {
+                    shouldGrab = true;
+                }
+            }
+        }
+
+        if (shouldGrab) {
+            rc.carryRat(bot.location);
+            return true; // We performed an action (Pickup), prevent Attacking this turn
+        }
+        return false; // Fall through to Attack logic
+    }
+
+    /**
+     * Checks if there is a Cat, Enemy King, or Hard Obstacle nearby to throw at.
+     */
+    private boolean hasGoodThrowTarget() throws GameActionException {
+        // 1. CATS (Instant Kill) - Range ~8 (Max throw distance)
+        for (int i = 0; i < catI; i++) {
+             if (currentLocation.distanceSquaredTo(catLoc[i]) <= 64) return true;
+        }
+
+        // 2. ENEMY KINGS (Disruption) - Range ~8
+        for (int i = 0; i < ratKingI; i++) {
+             MapLocation king = ratKingLoc[i];
+             
+             // Filter out our own kings (ensure we don't throw at allies)
+             boolean isOurs = false;
+             for(MapLocation our : ourRatKing) {
+                 if (our != null && our.equals(king)) { isOurs = true; break; }
+             }
+             
+             if (!isOurs && currentLocation.distanceSquaredTo(king) <= 64) {
+                 return true;
+             }
+        }
+
+        // 3. OBSTACLES (Damage Efficiency)
+        // Throw damage formula: Dmg = 8 * (4 - ceil(dist/2)).
+        // We need Dmg > 10 (standard bite).
+        // Distance 4 -> ceil(2) -> 8*(2) = 16 dmg. (Worth it)
+        // Distance 5 -> ceil(3) -> 8*(1) = 8 dmg.  (Not worth it, just bite)
+        // So obstacles must be within 4 tiles.
+        
+        for (Direction d : Constants.directions) {
+            if (d == Direction.CENTER) continue;
+            
+            MapLocation check = currentLocation;
+            for (int k = 1; k <= 4; k++) { 
+                check = check.add(d);
+                
+                // Check Map Bounds (Edge acts as a wall)
+                if (!Utils.inBounds(check.x, check.y, mapHeight, mapWidth)) return true;
+                
+                // Check Walls (Memory)
+                int idx = Utils.idx(check.x, check.y, mapHeight);
+                if (tileState[idx] == Constants.tileStates.WALL) return true;
+
+                // Check Robots (if visible)
+                if (rc.canSenseLocation(check)) {
+                    if (rc.senseRobotAtLocation(check) != null) return true;
+                }
+            }
+        }
+        
+        return false;
+    }
+
+    private void handleThrowing() throws GameActionException {
+        if (!rc.isActionReady()) return;
+
+        // 1. Target Cats
+        for (int i = 0; i < catI; i++) {
+            if (tryTurnAndThrowAt(catLoc[i])) return;
+        }
+
+        // 2. Target Enemy Kings
+        for (int i = 0; i < ratKingI; i++) {
+             if (tryTurnAndThrowAt(ratKingLoc[i])) return;
+        }
+
+        // 3. Target Obstacles (Max Damage)
+        Direction bestDir = null;
+        int bestScore = -1;
+
+        for (Direction d : Constants.directions) {
+            if (d == Direction.CENTER) continue;
+            
+            int score = 0;
+            MapLocation landing = currentLocation;
+            
+            for (int step = 1; step <= 8; step++) {
+                landing = landing.add(d);
+
+                // Check collisions (Bounds, Vision, Walls)
+                boolean isBlocked = false;
+                
+                if (!Utils.inBounds(landing.x, landing.y, mapHeight, mapWidth)) isBlocked = true;
+                else if (!rc.canSenseLocation(landing) || rc.senseRobotAtLocation(landing) != null) isBlocked = true;
+                else if (tileState[Utils.idx(landing.x, landing.y, mapHeight)] == Constants.tileStates.WALL) isBlocked = true;
+
+                if (isBlocked) {
+                    score += 50; // Hit!
+                    // Bonus points if hit is early (more damage)
+                    if (step <= 4) score += 20; 
+                    break;
+                }
+                score += 2; // Distance bonus
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestDir = d;
+            }
+        }
+
+        if (bestDir != null) {
+            if (rc.getDirection() != bestDir) {
+                if (rc.canTurn(bestDir)) rc.turn(bestDir);
+                else return;
+            }
+            if (rc.canThrowRat()) rc.throwRat();
+        }
+    }
+
+    private boolean tryTurnAndThrowAt(MapLocation target) throws GameActionException {
+        if (currentLocation.distanceSquaredTo(target) > 64) return false;
+        Direction toTarget = currentLocation.directionTo(target);
+        if (toTarget == Direction.CENTER) return false;
+
+        if (rc.getDirection() != toTarget) {
+            if (rc.canTurn(toTarget)) rc.turn(toTarget);
+            else return false;
+        }
+
+        if (rc.canThrowRat()) {
+            rc.throwRat();
+            return true;
+        }
+        return false;
+    }
+
+    // Helper for Stealth checks
+    private boolean isTargetFacingAway(RobotInfo targetBot) {
+        Direction theirFacing = targetBot.direction;
+        Direction directionToMe = targetBot.location.directionTo(rc.getLocation());
+        boolean canSeeMe = (directionToMe == theirFacing) ||
+                           (directionToMe == theirFacing.rotateLeft()) ||
+                           (directionToMe == theirFacing.rotateRight());
+        return !canSeeMe;
+    }
 
 
 // ------------------------------------------------------------------------
@@ -160,11 +356,26 @@ public class BabyRat extends GamePiece {
     private MapLocation bugStartLoc;
     private Direction bugStartWallDir;
     private int bugLoopCooldown = 0;
-
+    
+    // NEW: Tracks the specific target we are bugging towards
+    private MapLocation bugTarget = null;
+    // NEW: Tracks how many turns we've been blocked
+    private int stuckCount = 0;
 
     public void moveToTarget(MapLocation target) throws GameActionException {
+        if (!rc.isMovementReady()) return;
+        
         currentLocation = rc.getLocation();
         if (currentLocation.equals(target)) return;
+
+        // FIX #1: RESET IF TARGET CHANGED
+        // If we have a new target, the old bug logic is invalid. 
+        // Reset to try greedy pathing first.
+        if (bugTarget == null || !bugTarget.equals(target)) {
+            bugging = false;
+            bugTarget = target;
+            stuckCount = 0;
+        }
 
         Direction toTarget = currentLocation.directionTo(target);
         int currDist = currentLocation.distanceSquaredTo(target);
@@ -173,22 +384,24 @@ public class BabyRat extends GamePiece {
         // DIRECT MODE
         // =======================
         if (!bugging) {
-            if (tryMoveExact(toTarget)) return;
+            if (tryMoveExact(toTarget)) {
+                stuckCount = 0; // We moved, reset stuck
+                return;
+            }
 
             // Enter bug mode
             bugging = true;
             bugStartLoc = currentLocation;
             bestBugDist = currDist;
-            bugClockwise = rng.nextBoolean();
+            bugClockwise = rng.nextBoolean(); // Randomize to help prevent clumping
 
             dir = toTarget;
             bugWallDir = bugClockwise
                     ? toTarget.rotateLeft()
                     : toTarget.rotateRight();
 
-            // Save loop signature
             bugStartWallDir = bugWallDir;
-            bugLoopCooldown = 6; // prevents immediate flip
+            bugLoopCooldown = 3; 
         }
 
         // =======================
@@ -196,97 +409,99 @@ public class BabyRat extends GamePiece {
         // =======================
         if (bugLoopCooldown > 0) {
             bugLoopCooldown--;
-        } else if (currentLocation.equals(bugStartLoc)
-                && bugWallDir == bugStartWallDir) {
-
+        } else if (currentLocation.equals(bugStartLoc) && bugWallDir == bugStartWallDir) {
             // Completed full loop → flip side
             bugClockwise = !bugClockwise;
             bestBugDist = currentLocation.distanceSquaredTo(target);
-
-            // Reset loop signature
             bugStartLoc = currentLocation;
             bugStartWallDir = bugWallDir;
-            bugLoopCooldown = 6;
+            bugLoopCooldown = 3;
         }
 
         Direction greedy = currentLocation.directionTo(target);
-        MapLocation greedyNext = currentLocation.add(greedy);
-
-        int greedyDist = greedyNext.distanceSquaredTo(target);
+        int greedyDist = currentLocation.add(greedy).distanceSquaredTo(target);
 
         // Allow regression ONLY while wall-following
         if (canEnter(greedy) && greedyDist <= bestBugDist) {
             moveOrDig(greedy);
             bugging = false;
+            stuckCount = 0; // We moved, reset stuck
             return;
         }
 
         // =======================
         // WALL FOLLOW
         // =======================
-        followWall(target);
-    }
+        boolean moved = followWall(target);
 
-    private void followWall(MapLocation target) throws GameActionException {
-    Direction[] scanOrder = bugClockwise
-            ? new Direction[] {
-                bugWallDir.rotateRight(),
-                bugWallDir.rotateRight().rotateRight(),
-                bugWallDir,
-                bugWallDir.rotateLeft(),
-                bugWallDir.rotateLeft().rotateLeft(),
-                bugWallDir.rotateLeft().rotateLeft().rotateLeft(),
-                bugWallDir.rotateRight().rotateRight().rotateRight(),
-                bugWallDir.rotateRight().rotateRight().rotateRight().rotateRight()
+        // FIX #2: HANDLE STUCK BOTS
+        if (!moved) {
+            stuckCount++;
+            // If we haven't moved for > 2 turns, give up on this bug path.
+            // This allows the bot to re-evaluate or try the other rotation next turn.
+            if (stuckCount > 2) {
+                bugging = false;
+                stuckCount = 0;
             }
-            : new Direction[] {
-                bugWallDir.rotateLeft(),
-                bugWallDir.rotateLeft().rotateLeft(),
-                bugWallDir,
-                bugWallDir.rotateRight(),
-                bugWallDir.rotateRight().rotateRight(),
-                bugWallDir.rotateRight().rotateRight().rotateRight(),
-                bugWallDir.rotateLeft().rotateLeft().rotateLeft(),
-                bugWallDir.rotateLeft().rotateLeft().rotateLeft().rotateLeft()
-            };
-
-    for (Direction d : scanOrder) {
-        if (!canEnter(d)) continue;
-
-        // Perform move or dig
-        boolean moved = moveOrDig(d);
-
-        // -------------------------------
-        // IMPORTANT PART — HERE
-        // -------------------------------
-        if (moved && !rc.getLocation().equals(currentLocation)) {
-            // This case should not happen if moveOrDig updates correctly,
-            // but kept for safety
-            currentLocation = rc.getLocation();
+        } else {
+            stuckCount = 0;
         }
-
-        if (moved && currentLocation.equals(rc.getLocation())) {
-            // We MOVED (not dug)
-
-            // Track best distance during bug
-            bestBugDist = Math.min(
-                bestBugDist,
-                currentLocation.distanceSquaredTo(target)
-            );
-
-            // Face movement direction
-            dir = d;
-
-            // Maintain wall reference
-            bugWallDir = bugClockwise
-                    ? d.rotateLeft()
-                    : d.rotateRight();
-        }
-
-        // If we dug, we end turn immediately
-        return;
     }
-}
+
+    // Changed return type to boolean to indicate if we successfully moved/dug
+    private boolean followWall(MapLocation target) throws GameActionException {
+        Direction[] scanOrder = bugClockwise
+                ? new Direction[] {
+                    bugWallDir.rotateRight(),
+                    bugWallDir.rotateRight().rotateRight(),
+                    bugWallDir,
+                    bugWallDir.rotateLeft(),
+                    bugWallDir.rotateLeft().rotateLeft(),
+                    bugWallDir.rotateLeft().rotateLeft().rotateLeft(),
+                    bugWallDir.rotateRight().rotateRight().rotateRight(),
+                    bugWallDir.rotateRight().rotateRight().rotateRight().rotateRight()
+                }
+                : new Direction[] {
+                    bugWallDir.rotateLeft(),
+                    bugWallDir.rotateLeft().rotateLeft(),
+                    bugWallDir,
+                    bugWallDir.rotateRight(),
+                    bugWallDir.rotateRight().rotateRight(),
+                    bugWallDir.rotateRight().rotateRight().rotateRight(),
+                    bugWallDir.rotateLeft().rotateLeft().rotateLeft(),
+                    bugWallDir.rotateLeft().rotateLeft().rotateLeft().rotateLeft()
+                };
+
+        for (Direction d : scanOrder) {
+            if (!canEnter(d)) continue;
+
+            // Perform move or dig
+            boolean moved = moveOrDig(d);
+
+            if (moved && currentLocation.equals(rc.getLocation())) {
+                // We MOVED (not dug)
+                // Track best distance during bug
+                bestBugDist = Math.min(
+                    bestBugDist,
+                    currentLocation.distanceSquaredTo(target)
+                );
+
+                // Face movement direction
+                dir = d;
+
+                // Maintain wall reference
+                bugWallDir = bugClockwise
+                        ? d.rotateLeft()
+                        : d.rotateRight();
+            }
+
+            // If we dug or moved, we return true
+            return true;
+        }
+        
+        // No valid moves found (blocked by walls or friendly units)
+        return false;
+    }
 
 
 
