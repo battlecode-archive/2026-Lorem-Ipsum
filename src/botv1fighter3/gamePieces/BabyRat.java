@@ -412,6 +412,7 @@ public class BabyRat extends GamePiece {
     }
 
     public void attemptRatKing() throws GameActionException{
+        if(rc.getRoundNum() <Constants.SPAWN_NEWKING) return;
         if(rc.canBecomeRatKing()){
             rc.becomeRatKing();
         }
