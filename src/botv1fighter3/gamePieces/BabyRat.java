@@ -360,7 +360,7 @@ public class BabyRat extends GamePiece {
     private boolean isPassable(MapLocation loc) {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return false;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
-        return (canBreakDirt ? tileState[idx] != Constants.tileStates.WALL : (tileState[idx] != Constants.tileStates.WALL || tileState[idx] != Constants.tileStates.DIRT));
+        return tileState[idx] != Constants.tileStates.WALL;
     }
 
     private boolean isOnMLine(MapLocation curr, MapLocation start, MapLocation end) {
