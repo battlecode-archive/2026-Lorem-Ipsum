@@ -13,7 +13,7 @@ import botv1fighter3.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;
-    public MapLocation ourRatKing;
+    public MapLocation[] ourRatKing;
     public MapLocation[] mines = new MapLocation[10];
     public MapLocation[] catLoc = new MapLocation[10];
     public MapLocation[] ratKingLoc = new MapLocation[6];
@@ -28,13 +28,16 @@ public class BabyRat extends GamePiece {
     public BabyRat(battlecode.common.RobotController rc, boolean cb) throws GameActionException{
         super(rc);
         this.canBreakDirt = cb;
+        ourRatKing = new MapLocation[6];
     }
 
     public void updateSharedInformation() throws GameActionException{
         this.currentLocation = rc.getLocation();
-        MapLocation e = new MapLocation(readArray(0, 6), readArray(6, 6));
-        if(!e.equals(ourRatKing)){
-            ourRatKing = e;
+        for(int i = 0; i < 5; i++){
+            MapLocation e = new MapLocation(readArray(i*Constants.RAT_KING_BIT_SIZE, 6), readArray(i*Constants.RAT_KING_BIT_SIZE+6, 6));
+            if(ourRatKing[i] == null || !e.equals(ourRatKing[i])){
+                ourRatKing[i] = e;
+            }
         }
         for(int i = 0; i < 50; i++){
             if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + i*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE >= 640) break;
@@ -357,7 +360,7 @@ public class BabyRat extends GamePiece {
     private boolean isPassable(MapLocation loc) {
         if (!Utils.inBounds(loc.x, loc.y, mapHeight, mapWidth)) return false;
         int idx = Utils.idx(loc.x, loc.y, mapHeight);
-        return tileState[idx] != Constants.tileStates.WALL;
+        return (canBreakDirt ? tileState[idx] != Constants.tileStates.WALL : (tileState[idx] != Constants.tileStates.WALL || tileState[idx] != Constants.tileStates.DIRT));
     }
 
     private boolean isOnMLine(MapLocation curr, MapLocation start, MapLocation end) {
@@ -386,5 +389,31 @@ public class BabyRat extends GamePiece {
             if (rc.canMove(d2)) return false;
         }
         return true;
+    }
+
+    public MapLocation nearestKing(){
+        int nearestD = -1;
+        MapLocation e = null;
+        for(int i = 0; i < 5; i++){
+            int x = ourRatKing[i].x;
+            int y = ourRatKing[i].y;
+            if(x != 0 && y!=0){
+                int dist = currentLocation.distanceSquaredTo(ourRatKing[i]);
+                if(nearestD == -1 || dist < nearestD){
+                    e = ourRatKing[i];
+                    nearestD = dist;
+                }
+            }else{
+                break;
+            }
+        }
+
+        return e;
+    }
+
+    public void attemptRatKing() throws GameActionException{
+        if(rc.canBecomeRatKing()){
+            rc.becomeRatKing();
+        }
     }
 }

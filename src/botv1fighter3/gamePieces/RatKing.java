@@ -4,6 +4,7 @@ package botv1fighter3.gamePieces;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotController;
@@ -14,11 +15,23 @@ import botv1fighter3.utils.ReportInfo.DecodedObject;
 
 public class RatKing extends GamePiece {
     int spawned = 0;
+    int reportI = 0;
+    int myId = -1; 
+    DecodedObject[] recievedReports = new DecodedObject[50];
     public RatKing(battlecode.common.RobotController rc) throws GameActionException{
         super(rc);
+        for(int i =0;i< 5; i++){
+            int a = readArray(Constants.RAT_KING_BIT_SIZE*i, Constants.RAT_KING_BIT_SIZE);
+            if(a == 0){
+                myId = i;
+                break;
+            }
+        }
+        if(myId == -1){
+            rc.disintegrate();
+        }
     }
-    int reportI = 0;
-    DecodedObject[] recievedReports = new DecodedObject[50];
+
     public void writeArray(int bitNum, int numBits, int value) throws GameActionException{
         int startIdx = bitNum / 10;
         int endIdx = (bitNum + numBits - 1) / 10;
@@ -108,16 +121,24 @@ public class RatKing extends GamePiece {
     }
 
 
-
-
     public void writeLocation(MapLocation c) throws GameActionException{
-        writeArray(0, 6, c.x);
-        writeArray(6, 6, c.y);
-        //rc.writeSharedArray(0, currentLocation.x);
-        //rc.writeSharedArray(1, currentLocation.y);
+        writeArray(myId*Constants.RAT_KING_BIT_SIZE, 6, c.x);
+        writeArray(myId*Constants.RAT_KING_BIT_SIZE + 6, 6, c.y);
     }
     public void tick() throws GameActionException{
         updateMap();
+
+        MapInfo[] mapInfos = rc.senseNearbyMapInfos(25);
+        for (MapInfo mapInfo : mapInfos) {
+            if(mapInfo.getCheeseAmount() > 0){
+                //collect cheese
+                MapLocation theLoc = mapInfo.getMapLocation();
+                if(rc.canPickUpCheese(theLoc)){
+                    rc.pickUpCheese(theLoc);
+                }
+            }
+        }
+
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);
         if (threats.length > 0) {
@@ -184,8 +205,8 @@ public class RatKing extends GamePiece {
                 }
                 
             }
-
         }
+
 
 
 
@@ -193,10 +214,6 @@ public class RatKing extends GamePiece {
         Log.info("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
-        if (spawned < Constants.MAX_SPAWNED_RATS) {
-            trySpawnRat(rc, currentLoc, nearbyBots);
-            spawned++;
-        }
 
         if (rc.getCurrentRatCost() <= Constants.ALLOW_BUILD &&
             rc.getAllCheese() > Constants.MINIMUM_TO_BUILD) {

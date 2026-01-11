@@ -24,6 +24,7 @@ public class Scout extends BabyRat {
     MapLocation enemyReportedLocation;
     boolean enemyReportedKing = false;
     int timeAttacking;
+    MapLocation runCatLoc;
 
     public Scout(battlecode.common.RobotController rc) throws GameActionException{
         super(rc,false);
@@ -62,11 +63,12 @@ public class Scout extends BabyRat {
     }
 
     public void tick() throws battlecode.common.GameActionException{
+        attemptRatKing();
         updateSharedInformation();
         updateMap();
         int rawCheese = rc.getRawCheese();
-        if(rc.canTransferCheese(ourRatKing, rawCheese)){
-            rc.transferCheese(ourRatKing, rawCheese);
+        if(rc.canTransferCheese(nearestKing(), rawCheese)){
+            rc.transferCheese(nearestKing(), rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
             Log.stateChange(0, rSTATE);
             Log.info("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
@@ -117,6 +119,7 @@ public class Scout extends BabyRat {
             if(bot.type == UnitType.CAT){
                 //scouts run
                 rSTATE = Constants.BABY_STATES.CAT;
+                runCatLoc = bot.location;
                 Log.stateChange(0, rSTATE);
             }else if(bot.team != myTeam){
                 //Enemy
@@ -205,10 +208,15 @@ public class Scout extends BabyRat {
                 }
             }
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
-            moveToTarget(ourRatKing);
+            moveToTarget(nearestKing());
         }else if(rSTATE == Constants.BABY_STATES.CAT){
             //MOVE TO ENEMY RAT KING
-            moveToTarget(enemySpawn);
+            if(currentLocation.distanceSquaredTo(enemySpawn) < Constants.CAT_LURE_DIST){
+                moveToTarget(enemySpawn);
+            }else{
+                Direction d = currentLocation.directionTo(runCatLoc).rotateRight().rotateRight();
+                moveAndUpdate(d);
+            }
             lastCatSighting +=1;
             if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
                 lastCatSighting = 0;
@@ -216,8 +224,8 @@ public class Scout extends BabyRat {
                 Log.stateChange(0, rSTATE);
             }
         }else if(rSTATE == Constants.BABY_STATES.REPORT){
-            moveToTarget(ourRatKing);
-            if(ourRatKing.distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED && reportI != 0){
+            moveToTarget(nearestKing());
+            if(nearestKing().distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED && reportI != 0){
                 reportI -= 1;
                 int a = reports[reportI].encode();
                 rc.squeak(a);

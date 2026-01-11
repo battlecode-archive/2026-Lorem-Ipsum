@@ -44,11 +44,12 @@ public class Soldier extends BabyRat {
     }
 
     public void tick() throws battlecode.common.GameActionException{
+        attemptRatKing();
         updateSharedInformation();
         updateMap();
         int rawCheese = rc.getRawCheese();
-        if(rc.canTransferCheese(ourRatKing, rawCheese)){
-            rc.transferCheese(ourRatKing, rawCheese);
+        if(rc.canTransferCheese(nearestKing(), rawCheese)){
+            rc.transferCheese(nearestKing(), rawCheese);
             rSTATE = Constants.BABY_STATES.SCOUT;
             Log.info("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
             Log.stateChange(2, rSTATE);
@@ -109,7 +110,7 @@ public class Soldier extends BabyRat {
                 targLoc = enemySpawn;
                 break;
             case -2: //our king
-                targLoc = ourRatKing;
+                targLoc = nearestKing();
                 break;
             default:// other rat king
                 targLoc = ratKingLoc[targetKingI];
@@ -164,7 +165,7 @@ public class Soldier extends BabyRat {
                 }
             }
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
-            moveToTarget(ourRatKing);
+            moveToTarget(nearestKing());
         }else if(rSTATE == Constants.BABY_STATES.CAT){
             //MOVE TO ENEMY RAT KING
             moveToTarget(enemySpawn);
