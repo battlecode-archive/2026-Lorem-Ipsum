@@ -3,7 +3,6 @@ package botv1fighter3.gamePieces;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
-import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
@@ -19,8 +18,7 @@ public class Soldier extends BabyRat {
     int timeAttacking = 0;
     MapLocation enemySpawn;
     int targetKingI = -1; //-1 = enemy spawn, -2 = our king, 0-4 means enemy king confirmed lok
-    MapLocation reportedLoc;
-    boolean reportKing = false;
+    RobotInfo nearestEnemyInfo = null;
 
     public Soldier(battlecode.common.RobotController rc) throws GameActionException{
         super(rc,true);
@@ -47,27 +45,6 @@ public class Soldier extends BabyRat {
         attemptRatKing();
         updateSharedInformation();
         updateMap();
-        int rawCheese = rc.getRawCheese();
-        if(rc.canTransferCheese(nearestKing(), rawCheese)){
-            rc.transferCheese(nearestKing(), rawCheese);
-            rSTATE = Constants.BABY_STATES.SCOUT;
-            Log.info("Transfered " + (rawCheese + "") + " cheese. Switched to scout mode.");
-            Log.stateChange(2, rSTATE);
-        }
-        MapInfo[] mapInfos = rc.senseNearbyMapInfos(4);
-        for (MapInfo mapInfo : mapInfos) {
-            if(rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0){
-                //collect cheese
-                MapLocation theLoc = mapInfo.getMapLocation();
-                int a = theLoc.distanceSquaredTo(currentLocation);
-                if(rSTATE != Constants.BABY_STATES.REPORT && cheeseDistSq == -1 || a < cheeseDistSq){
-                    cheeseTarget = theLoc;
-                    cheeseDistSq = a;
-                    rSTATE = Constants.BABY_STATES.MINE;
-                    Log.stateChange(2, rSTATE);
-                }
-            }
-        }
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         currentLocation = rc.getLocation();
@@ -75,29 +52,24 @@ public class Soldier extends BabyRat {
         for(RobotInfo bot: nearbyBots){
             int dist = currentLocation.distanceSquaredTo(bot.location);
             if(bot.type == UnitType.CAT){
-                //scouts run
-                rSTATE = Constants.BABY_STATES.CAT;
-                Log.stateChange(2, rSTATE);
-                MapLocation attackLoc = Utils.closestCell2x2(currentLocation, bot.location);
-                attemptAttack(2,attackLoc);
+                if(dist <= nearestEnemyDist){
+                    rSTATE = Constants.BABY_STATES.CAT;
+                    Log.stateChange(2, rSTATE);
+                    nearestEnemyInfo = bot;
+                    nearestEnemyDist = dist;
+                }
             }else if(bot.team != myTeam){
                 //Enemy
-                if(nearestEnemyDist <= 4 /*(adjacent*/ || (!blockedTwoSteps(currentLocation,bot.location)) && dist < nearestEnemyDist){
+                if(dist < nearestEnemyDist){
                     rSTATE = Constants.BABY_STATES.ATTAK;
-                    reportedLoc = bot.location;
-                    reportKing = bot.getType() == UnitType.RAT_KING;
-                    nearestEnemyDist = (reportKing ? 0: dist);
-                    Log.info("Enemy Spotted. Is rat king " + (reportKing ? "true" : "false") + " at x: " + (reportedLoc.x + "") + " y: " + (reportedLoc.y + ""));
+                    nearestEnemyInfo = bot;
+                    nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0: dist);
+                    Log.info("Enemy Spotted. Is rat king " + (nearestEnemyInfo.getType() == UnitType.RAT_KING ? "true" : "false") + " at x: " + (nearestEnemyInfo.location.x + "") + " y: " + (nearestEnemyInfo.location.y + ""));
                     Log.stateChange(2, rSTATE);
                     timeAttacking = 0;
-                    attemptAttack(reportKing ? 1 : 0,bot.location);
-
-                }
-            }else if(rSTATE == Constants.BABY_STATES.ATTAK){
-                //no need to attack
-                rSTATE = Constants.BABY_STATES.SCOUT;
-                Log.stateChange(2, rSTATE);
-                timeAttacking = 0;
+                    attemptAttack(nearestEnemyInfo);
+                    
+                }       
             }
         }
 
@@ -133,34 +105,7 @@ public class Soldier extends BabyRat {
                 setTarget();
             }
         }else if(rSTATE == Constants.BABY_STATES.MINE){
-            moveToTarget(cheeseTarget);
-            if(rc.canSenseLocation(cheeseTarget)){
-                MapInfo a = rc.senseMapInfo(cheeseTarget);
-                if(a.getCheeseAmount() == 0){
-                    cheeseDistSq = -1;
-                    rSTATE = Constants.BABY_STATES.SCOUT;
-                    Log.stateChange(2, rSTATE);
-                    setTarget();
-                }
-            }
-            if(rc.canPickUpCheese(cheeseTarget)){
-                rc.pickUpCheese(cheeseTarget);
-                cheeseDistSq = -1;
-                rSTATE = Constants.BABY_STATES.SCOUT;
-                Log.stateChange(2, rSTATE);
-                rawCheese = rc.getRawCheese();
-                if(rawCheese > Constants.MAX_RAW_CHEESE){
-                    int removal = rawCheese-Constants.MAX_RAW_CHEESE;
-                    for(Direction e: Constants.directions){
-                        MapLocation dropLoc = currentLocation.add(e);
-                        if(rc.canTransferCheese(dropLoc, removal)){
-                            rc.transferCheese(dropLoc, removal);
-                            rawCheese-=removal;
-                            break;
-                        }
-                    }
-                }
-            }
+            Log.warn("No mining for soldiers");
         }else if(rSTATE == Constants.BABY_STATES.RETURN){
             moveToTarget(nearestKing());
         }else if(rSTATE == Constants.BABY_STATES.CAT){
@@ -174,31 +119,21 @@ public class Soldier extends BabyRat {
             }
         }else if(rSTATE == Constants.BABY_STATES.ATTAK){
             timeAttacking +=1;
-            if(timeAttacking >Constants.MAX_ATTACK_TIME){
+            if(timeAttacking >Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null){
                 timeAttacking = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
                 Log.stateChange(2, rSTATE);
-            }
-            if(rc.canTurn()){
-                Direction d = currentLocation.directionTo(reportedLoc);
-                if(d != Direction.CENTER)
-                    dir = currentLocation.directionTo(reportedLoc);
-                    rc.turn(dir);
-            }
-            MapLocation attackLoc;
-            if(reportKing){ 
-                attackLoc = Utils.closestCellx3(reportedLoc, currentLocation);
             }else{
-                attackLoc = reportedLoc;
-            }
-            attemptAttack(reportKing ? 1 : 0,attackLoc);
+                if(rc.canTurn()){
+                    Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
+                    if(d != Direction.CENTER)
+                        dir = d;
+                        rc.turn(dir);
+                }
+                attemptAttack(nearestEnemyInfo);
 
-            if(!blockedTwoSteps(currentLocation,reportedLoc) || currentLocation.distanceSquaredTo(attackLoc) <=4){
-                if(!(reportKing && Utils.isAdjacentToRatKing(currentLocation, reportedLoc)))
-                    moveToTarget(reportedLoc);
-            }else{
-                rSTATE = Constants.BABY_STATES.SCOUT;
-                Log.stateChange(2, rSTATE);
+                if(!(nearestEnemyInfo.getType() == UnitType.RAT_KING && Utils.isAdjacentToRatKing(currentLocation, nearestEnemyInfo.location)))
+                    moveToTarget(nearestEnemyInfo.location);
             }
         }
         if(rc.canTurn())

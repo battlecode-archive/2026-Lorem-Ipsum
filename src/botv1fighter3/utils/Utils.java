@@ -28,28 +28,32 @@ public class Utils {
         // Adjacent to a 3x3 centered at ratKingCenter
         return Math.max(dx, dy) == 2;
     }
-    public static MapLocation closestCellx3(MapLocation center, MapLocation target) {
-        int bestDx = 0, bestDy = 0;
+    public static MapLocation closestCell3x3(MapLocation center, MapLocation target) {
+        MapLocation best = null;
         int bestDist = Integer.MAX_VALUE;
 
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
-                int x = center.x + dx;
-                int y = center.y + dy;
 
-                int dist = (x - target.x) * (x - target.x)
-                        + (y - target.y) * (y - target.y);
+                // Exclude the center tile
+                if (dx == 0 && dy == 0) continue;
 
+                // Optional: ensure it's on the perimeter only
+                // if (Math.abs(dx) != 1 && Math.abs(dy) != 1) continue;
+
+                MapLocation loc = new MapLocation(center.x + dx, center.y + dy);
+
+                int dist = loc.distanceSquaredTo(target);
                 if (dist < bestDist) {
                     bestDist = dist;
-                    bestDx = dx;
-                    bestDy = dy;
+                    best = loc;
                 }
             }
         }
 
-        return new MapLocation(center.x + bestDx, center.y + bestDy);
+        return best;
     }
+
     public static MapLocation closestCell2x2(MapLocation bottomLeft, MapLocation target) {
         int bestDx = 0, bestDy = 0;
         int bestDist = Integer.MAX_VALUE;
