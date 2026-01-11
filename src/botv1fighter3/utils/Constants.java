@@ -62,4 +62,6 @@ public class Constants {
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = false;
     public static final boolean LOG_INFO = false;
+
+    public static final int CAT_LURE_DIST = 25;
 }

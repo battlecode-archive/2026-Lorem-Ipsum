@@ -325,7 +325,7 @@ public class BabyRat extends GamePiece {
         if(idx >= 0 && idx < bugVisited.length) bugVisited[idx] = true;
     }
 
-    private boolean moveAndUpdate(Direction d) throws GameActionException {
+    public boolean moveAndUpdate(Direction d) throws GameActionException {
         MapLocation e = this.currentLocation.add(d);
         if(!Utils.inBounds(e.x, e.y, mapHeight, mapWidth)) return false;
         int idx = Utils.idx(e.x, e.y, mapHeight);

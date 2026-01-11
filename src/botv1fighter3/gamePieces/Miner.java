@@ -18,6 +18,7 @@ public class Miner extends BabyRat {
     MapLocation enemyReportedLocation;
     boolean enemyReportedKing = false;
     int timeAttacking;
+    MapLocation runCatLoc;
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException{
         super(rc,false);
@@ -105,6 +106,7 @@ public class Miner extends BabyRat {
             if(bot.type == UnitType.CAT){
                 //scouts run
                 rSTATE = Constants.BABY_STATES.CAT;
+                runCatLoc = bot.location;
                 Log.stateChange(1, rSTATE);
             }else if(bot.team != myTeam){
                 //Enemy
@@ -168,7 +170,12 @@ public class Miner extends BabyRat {
             moveToTarget(ourRatKing);
         }else if(rSTATE == Constants.BABY_STATES.CAT){
             //MOVE TO ENEMY RAT KING
-            moveToTarget(enemySpawn);
+            if(currentLocation.distanceSquaredTo(enemySpawn) < Constants.CAT_LURE_DIST){
+                moveToTarget(enemySpawn);
+            }else{
+                Direction d = currentLocation.directionTo(runCatLoc).rotateRight().rotateRight();
+                moveAndUpdate(d);
+            }
             lastCatSighting +=1;
             if(lastCatSighting >= Constants.SCOUT_CAT_LURE){
                 lastCatSighting = 0;
