@@ -1,6 +1,5 @@
 package botv1fighter4.gamePieces;
 
-
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
@@ -16,23 +15,24 @@ import botv1fighter4.utils.ReportInfo.DecodedObject;
 public class RatKing extends GamePiece {
     int spawned = 0;
     int reportI = 0;
-    int myId = -1; 
+    int myId = -1;
     DecodedObject[] recievedReports = new DecodedObject[50];
-    public RatKing(battlecode.common.RobotController rc) throws GameActionException{
+
+    public RatKing(battlecode.common.RobotController rc) throws GameActionException {
         super(rc);
-        for(int i =0;i< 5; i++){
-            int a = readArray(Constants.RAT_KING_BIT_SIZE*i, Constants.RAT_KING_BIT_SIZE);
-            if(a == 0){
+        for (int i = 0; i < 5; i++) {
+            int a = readArray(Constants.RAT_KING_BIT_SIZE * i, Constants.RAT_KING_BIT_SIZE);
+            if (a == 0) {
                 myId = i;
                 break;
             }
         }
-        if(myId == -1){
+        if (myId == -1) {
             rc.disintegrate();
         }
     }
 
-    public void writeArray(int bitNum, int numBits, int value) throws GameActionException{
+    public void writeArray(int bitNum, int numBits, int value) throws GameActionException {
         int startIdx = bitNum / 10;
         int endIdx = (bitNum + numBits - 1) / 10;
 
@@ -57,9 +57,10 @@ public class RatKing extends GamePiece {
             shift += width;
         }
     }
+
     Direction preferredSpawnDir(
-        MapLocation me,
-        RobotInfo[] nearbyRobots) {
+            MapLocation me,
+            RobotInfo[] nearbyRobots) {
 
         RobotInfo best = null;
         int bestDist = Integer.MAX_VALUE;
@@ -80,34 +81,36 @@ public class RatKing extends GamePiece {
 
         return Direction.CENTER;
     }
+
     Direction[] spawnSweep(Direction base) {
         if (base == Direction.CENTER) {
             return Constants.directions;
         }
 
-        return new Direction[]{
-            base,
-            base.rotateLeft(),
-            base.rotateRight(),
-            base.rotateLeft().rotateLeft(),
-            base.rotateRight().rotateRight(),
-            base.opposite(),
-            base.opposite().rotateLeft(),
-            base.opposite().rotateRight()
+        return new Direction[] {
+                base,
+                base.rotateLeft(),
+                base.rotateRight(),
+                base.rotateLeft().rotateLeft(),
+                base.rotateRight().rotateRight(),
+                base.opposite(),
+                base.opposite().rotateLeft(),
+                base.opposite().rotateRight()
         };
     }
 
     void trySpawnRat(
-        RobotController rc,
-        MapLocation currentLoc,
-        RobotInfo[] nearbyRobots) throws GameActionException {
+            RobotController rc,
+            MapLocation currentLoc,
+            RobotInfo[] nearbyRobots) throws GameActionException {
 
         Direction pref = preferredSpawnDir(currentLoc, nearbyRobots);
         Direction[] order = spawnSweep(pref);
 
         int tries = 0;
         for (Direction d : order) {
-            if (tries++ >= 10) break;
+            if (tries++ >= 10)
+                break;
 
             MapLocation loc = currentLoc.translate(
                     d.dx * GameConstants.BUILD_DISTANCE_SQUARED,
@@ -120,24 +123,14 @@ public class RatKing extends GamePiece {
         }
     }
 
-
-    public void writeLocation(MapLocation c) throws GameActionException{
-        writeArray(myId*Constants.RAT_KING_BIT_SIZE, 6, c.x);
-        writeArray(myId*Constants.RAT_KING_BIT_SIZE + 6, 6, c.y);
+    public void writeLocation(MapLocation c) throws GameActionException {
+        writeArray(myId * Constants.RAT_KING_BIT_SIZE, 6, c.x);
+        writeArray(myId * Constants.RAT_KING_BIT_SIZE + 6, 6, c.y);
     }
-    public void tick() throws GameActionException{
-        updateMap();
 
-        MapInfo[] mapInfos = rc.senseNearbyMapInfos(25);
-        for (MapInfo mapInfo : mapInfos) {
-            if(mapInfo.getCheeseAmount() > 0){
-                //collect cheese
-                MapLocation theLoc = mapInfo.getMapLocation();
-                if(rc.canPickUpCheese(theLoc)){
-                    rc.pickUpCheese(theLoc);
-                }
-            }
-        }
+    public void tick() throws GameActionException {
+        MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.RAT_KING.visionConeRadiusSquared);
+        handleMap(mapInfos,-1);
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);
@@ -146,9 +139,9 @@ public class RatKing extends GamePiece {
             // 1. Attack highest priority target
             RobotInfo target = threats[0];
             for (RobotInfo r : threats) {
-                if (r.type == UnitType.CAT ||
-                    r.location.distanceSquaredTo(rc.getLocation())
-                    < target.location.distanceSquaredTo(rc.getLocation())) {
+                if (r != null && (r.type == UnitType.CAT ||
+                        r.location.distanceSquaredTo(rc.getLocation()) < target.location
+                                .distanceSquaredTo(rc.getLocation()))) {
                     target = r;
                 }
             }
@@ -165,7 +158,7 @@ public class RatKing extends GamePiece {
             if (escape != Direction.CENTER) {
                 MapLocation dirt = Utils.blockingDirt3x3(rc, escape);
                 if (dirt != null && Utils.shouldDig3x3(rc, escape, threats)
-                    && rc.canRemoveDirt(dirt)) {
+                        && rc.canRemoveDirt(dirt)) {
 
                     rc.removeDirt(dirt);
                     movedOrDug = true;
@@ -185,68 +178,66 @@ public class RatKing extends GamePiece {
             target = threats[0];
             for (RobotInfo r : threats) {
                 if (r.type == UnitType.CAT ||
-                    r.location.distanceSquaredTo(rc.getLocation())
-                    < target.location.distanceSquaredTo(rc.getLocation())) {
+                        r.location.distanceSquaredTo(rc.getLocation()) < target.location
+                                .distanceSquaredTo(rc.getLocation())) {
                     target = r;
                 }
             }
 
-            MapLocation place =
-                Utils.closestCell5x5(rc.getLocation(), target.location);
+            MapLocation place = Utils.closestCell5x5(rc.getLocation(), target.location);
 
             if (place != null) {
-                if((target.type == UnitType.CAT ? rc.canPlaceCatTrap(place): rc.canPlaceRatTrap(place))){
-                    if(target.type == UnitType.CAT){
+                if ((target.type == UnitType.CAT ? rc.canPlaceCatTrap(place) : rc.canPlaceRatTrap(place))) {
+                    if (target.type == UnitType.CAT) {
                         rc.placeCatTrap(place);
-                    }else
+                    } else
                         rc.placeRatTrap(place);
-                }else if(rc.canPlaceDirt(place)){
+                } else if (rc.canPlaceDirt(place)) {
                     rc.placeDirt(place);
                 }
-                
+
             }
         }
 
-
-
-
         MapLocation c = rc.getLocation();
-        Log.info("We havee " + (rc.getAllCheese()+"") + " cheese in stock. Current cost to spawn rat: " + (rc.getCurrentRatCost() + ""));
+        Log.info("We havee " + (rc.getAllCheese() + "") + " cheese in stock. Current cost to spawn rat: "
+                + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
 
         if (rc.getCurrentRatCost() <= Constants.ALLOW_BUILD &&
-            rc.getAllCheese() > Constants.MINIMUM_TO_BUILD_COEFFICIENT*rc.getCurrentRatCost()) {
+                rc.getAllCheese() > Constants.MINIMUM_TO_BUILD_COEFFICIENT * rc.getCurrentRatCost()) {
 
             trySpawnRat(rc, currentLoc, nearbyBots);
         }
-        Message[] messages = rc.readSqueaks(rc.getRoundNum() -1);
-        for(Message message: messages){
-            if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE < 640){
+        Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
+        for (Message message : messages) {
+            if (Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + reportI * Constants.REPORT_BIT_SIZE
+                    + Constants.REPORT_BIT_SIZE < 640) {
                 int stuff = message.getBytes();
                 boolean recievedAlready = false;
                 DecodedObject daReport = ReportInfo.decode(stuff);
                 int j = 0;
-                switch(daReport.type){
+                switch (daReport.type) {
                     case 1:
-                        //Gold mine
-                        for(j = 0; j < reportI; j++){
+                        // Gold mine
+                        for (j = 0; j < reportI; j++) {
                             DecodedObject r = recievedReports[j];
-                            if(r.loc.equals(daReport.loc)){
+                            if (r.loc.equals(daReport.loc)) {
                                 recievedAlready = true;
                                 break;
                             }
-                            j+=1;
+                            j += 1;
                         }
                         break;
                     case 2:
-                        //cat
-                        //Should not happen for now
+                        // cat
+                        // Should not happen for now
                         break;
                     case 3:
-                        for(j = 0; j < reportI; j++){
+                        for (j = 0; j < reportI; j++) {
                             DecodedObject r = recievedReports[j];
-                            if(r.id == daReport.id){
+                            if (r.id == daReport.id) {
                                 recievedAlready = true;
                                 break;
                             }
@@ -255,19 +246,21 @@ public class RatKing extends GamePiece {
                     default:
                         Log.warn("This is very wierd... recieved report that doesn't exist?");
                 }
-                if(!recievedAlready){
-                    writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + reportI*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
+                if (!recievedAlready) {
+                    writeArray(Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + reportI * Constants.REPORT_BIT_SIZE,
+                            Constants.REPORT_BIT_SIZE, stuff);
                     Log.info("RECIEVE & STORED REPORT");
-                    recievedReports[j]=daReport;
+                    recievedReports[j] = daReport;
                     reportI += 1;
-                }else{
-                    if(daReport.type == 3){
-                        writeArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + j*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE, stuff);
-                    }else{
+                } else {
+                    if (daReport.type == 3) {
+                        writeArray(Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + j * Constants.REPORT_BIT_SIZE,
+                                Constants.REPORT_BIT_SIZE, stuff);
+                    } else {
                         Log.info("RECIEVED REPORT, DUPLICATE");
                     }
                 }
-            }else{
+            } else {
                 Log.info("RECIEVED REPORT, NO SPACE TO WRITE");
             }
         }

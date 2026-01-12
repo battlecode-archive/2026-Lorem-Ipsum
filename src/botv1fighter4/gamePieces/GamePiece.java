@@ -4,6 +4,7 @@ import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
@@ -22,23 +23,24 @@ public class GamePiece {
     public Team myTeam;
     public byte[] tileState;
 
-    GamePiece(RobotController rc) throws GameActionException{
+    GamePiece(RobotController rc) throws GameActionException {
         this.rc = rc;
         currentLocation = rc.getLocation();
         mapHeight = rc.getMapHeight();
         mapWidth = rc.getMapWidth();
-        rng = new Random(rc.getID()*mapHeight*mapWidth);
+        rng = new Random(rc.getID() * mapHeight * mapWidth);
         dir = Constants.directions[rng.nextInt(Constants.directions.length)];
         myTeam = rc.getTeam();
         rc.turn(dir);
         int a = rc.getMapWidth() * rc.getMapHeight();
         tileState = new byte[a];
     }
-    public void tick() throws GameActionException{
+
+    public void tick() throws GameActionException {
 
     }
 
-    public int readArray(int bitNum, int numBits) throws GameActionException{
+    public int readArray(int bitNum, int numBits) throws GameActionException {
         int result = 0;
 
         int startIdx = bitNum / 10;
@@ -64,16 +66,21 @@ public class GamePiece {
         return result;
     }
 
-    public void updateMap() throws GameActionException {
-        for (MapLocation loc : rc.getAllLocationsWithinRadiusSquared(this.currentLocation, rc.getType().visionConeRadiusSquared)) {
-            int i = Utils.idx(loc.x, loc.y, rc.getMapHeight());
-            if (rc.canSenseLocation(loc)) {
-                if (rc.senseMapInfo(loc).isWall()) {
-                    tileState[i] = Constants.tileStates.WALL;
-                }else if(rc.senseMapInfo(loc).isDirt()){
-                    tileState[i] = Constants.tileStates.DIRT;
-                } else {
-                    tileState[i] = Constants.tileStates.PASSABLE;
+    public void handleMap(MapInfo[] mapInfos, int rawCheese) throws GameActionException {
+        for (MapInfo info : mapInfos) {
+            MapLocation theLoc = info.getMapLocation();
+            int i = Utils.idx(theLoc.x, theLoc.y, rc.getMapHeight());
+            if (info.isWall()) {
+                tileState[i] = Constants.tileStates.WALL;
+            } else if (info.isDirt()) {
+                tileState[i] = Constants.tileStates.DIRT;
+            } else {
+                tileState[i] = Constants.tileStates.PASSABLE;
+            }
+            if ((rawCheese == -1 || rawCheese < Constants.MAX_RAW_CHEESE) && info.getCheeseAmount() > 0) {
+                // collect cheese
+                if (rc.canPickUpCheese(theLoc)) {
+                    rc.pickUpCheese(theLoc);
                 }
             }
         }
@@ -89,13 +96,15 @@ public class GamePiece {
             dy += w * (me.y - e.location.y);
         }
 
-        if (dx == 0 && dy == 0) return Direction.CENTER;
+        if (dx == 0 && dy == 0)
+            return Direction.CENTER;
 
         Direction best = Direction.CENTER;
         int bestScore = -999;
 
         for (Direction d : Direction.values()) {
-            if (!rc.canMove(d)) continue;
+            if (!rc.canMove(d))
+                continue;
             MapLocation n = me.add(d);
             int score = 0;
             for (RobotInfo e : enemies) {
@@ -110,14 +119,15 @@ public class GamePiece {
     }
 
     public Direction bestEscapeDir(RobotController rc, RobotInfo[] threats)
-        throws GameActionException {
+            throws GameActionException {
 
         MapLocation me = rc.getLocation();
         Direction best = Direction.CENTER;
         int bestScore = -1;
 
         for (Direction d : Direction.values()) {
-            if (d == Direction.CENTER || !rc.canMove(d)) continue;
+            if (d == Direction.CENTER || !rc.canMove(d))
+                continue;
 
             MapLocation n = me.add(d);
             int score = 0;
@@ -137,11 +147,12 @@ public class GamePiece {
     }
 
     public Direction bugEscape(RobotController rc, Direction desired)
-        throws GameActionException {
+            throws GameActionException {
 
         Direction d = desired;
         for (int i = 0; i < 8; i++) {
-            if (rc.canMove(d)) return d;
+            if (rc.canMove(d))
+                return d;
             d = d.rotateLeft();
         }
         return Direction.CENTER;
