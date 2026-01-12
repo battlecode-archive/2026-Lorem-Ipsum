@@ -61,7 +61,7 @@ public class Constants {
     public static final int SOLDIER_DEFENSE_DIST = 10;
 
     public static final boolean LOG_STATE_CHANGE = false;
-    public static final boolean LOG_WARN = true;
+    public static final boolean LOG_WARN = false;
     public static final boolean LOG_INFO = false;
 
     public static final int CAT_LURE_DIST = 50;

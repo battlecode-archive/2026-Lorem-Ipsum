@@ -6,11 +6,11 @@ import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv1fighter3.utils.Constants;
-import botv1fighter3.utils.Log;
-import botv1fighter3.utils.ReportInfo;
-import botv1fighter3.utils.ReportInfo.DecodedObject;
-import botv1fighter3.utils.Utils;
+import botv1fighter4.utils.Constants;
+import botv1fighter4.utils.Log;
+import botv1fighter4.utils.ReportInfo;
+import botv1fighter4.utils.ReportInfo.DecodedObject;
+import botv1fighter4.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;
