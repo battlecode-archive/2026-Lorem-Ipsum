@@ -366,7 +366,10 @@ public class BabyRat extends GamePiece {
         if (!rc.isMovementReady()) return;
         
         currentLocation = rc.getLocation();
-        if (currentLocation.equals(target)) return;
+        if (currentLocation.equals(target)){
+            dir = dir.rotateRight();
+            rc.turn(dir);
+        }
 
         // FIX #1: RESET IF TARGET CHANGED
         // If we have a new target, the old bug logic is invalid. 
