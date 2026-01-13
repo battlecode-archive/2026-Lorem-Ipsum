@@ -1,15 +1,9 @@
 package botv2;
 
-import java.util.Random;
-
 import battlecode.common.*;
 import botv2.gamePieces.GamePiece;
 import botv2.gamePieces.Miner;
 import botv2.gamePieces.RatKing;
-import botv2.gamePieces.Scout;
-import botv2.gamePieces.Soldier;
-import botv2.utils.Constants;
-import botv2.utils.Log;
 
 public class RobotPlayer {
     static GamePiece thisPiece;
@@ -28,18 +22,7 @@ public class RobotPlayer {
                 thisPiece = new RatKing(rc);
                 break;
             case UnitType.BABY_RAT:
-                Random a = new Random(rc.getID());
-                float num = a.nextFloat();
-                if(num < Constants.SCOUT_PROB){
-                    Log.info("New Scout!");
-                    thisPiece = new Scout(rc);
-                }else if(num < Constants.SCOUT_PROB + Constants.MINE_PROB){
-                    thisPiece = new Miner(rc);
-                    Log.info("New Miner!");
-                }else{
-                    Log.info("New Soldier!");
-                    thisPiece = new Soldier(rc);
-                }
+                thisPiece = new Miner(rc);
                 break;
             default:
                 break;
