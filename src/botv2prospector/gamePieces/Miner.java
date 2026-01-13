@@ -70,6 +70,7 @@ public class Miner extends BabyRat {
         if(dir == Direction.CENTER){
             dir = Direction.NORTH;
         }
+        canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
         attemptRatKing();
         updateSharedInformation();
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);

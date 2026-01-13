@@ -22,6 +22,7 @@ public class Constants {
 
     public static final byte ALLOW_BUILD = 100;
     public static final int RAT_SAFETY_THRESHOLD = 500;
+    public static final int MINE_DIRT_THRESHHOLD = 300;
     public static class tileStates{
         public static final byte UNKNOWN = 0;
         public static final byte PASSABLE = 1;
