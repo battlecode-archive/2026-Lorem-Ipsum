@@ -1,4 +1,4 @@
-package botv2.utils;
+package botv2prospector.utils;
 
 import battlecode.common.Direction;
 
@@ -20,8 +20,8 @@ public class Constants {
         Direction.WEST,
     };
 
-    public static final byte ALLOW_BUILD = 100;
-    public static final int MINIMUM_TO_BUILD_COEFFICIENT = 10;
+    public static final byte ALLOW_BUILD = 80;
+    public static final int MINIMUM_TO_BUILD_COEFFICIENT = 20;
     public static class tileStates{
         public static final byte UNKNOWN = 0;
         public static final byte PASSABLE = 1;

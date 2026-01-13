@@ -1,4 +1,4 @@
-package botv2.utils;
+package botv2prospector.utils;
 
 public class Log {
     private static String getBotType(int type){

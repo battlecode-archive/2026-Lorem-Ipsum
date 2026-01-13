@@ -1,4 +1,4 @@
-package botv2.gamePieces;
+package botv2prospector.gamePieces;
 
 import java.util.Random;
 
@@ -10,8 +10,8 @@ import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 import battlecode.common.UnitType;
-import botv2.utils.Constants;
-import botv2.utils.Utils;
+import botv2prospector.utils.Constants;
+import botv2prospector.utils.Utils;
 
 public class GamePiece {
     public RobotController rc;
@@ -156,5 +156,63 @@ public class GamePiece {
             d = d.rotateLeft();
         }
         return Direction.CENTER;
+    }
+
+    /**
+     * Checks if the path from start to end is clear by tracing the ray 
+     * (simulating greedy movement) and checking tileState memory.
+     * 
+     * @param start         The starting location (usually rc.getLocation())
+     * @param end           The target location we want to reach/access
+     * @param canBreakDirt  True if the bot can dig through dirt obstacles
+     * @return              true if the path is clear of Walls (and Dirt if we can't break it)
+     */
+    public boolean canGoStraight(MapLocation start, MapLocation end, boolean canBreakDirt) {
+        MapLocation curr = start;
+
+        // Limit loop to prevent infinite execution in weird cases, 
+        // though strictly directionTo guarantees progress.
+        int maxDist = Math.max(mapWidth, mapHeight) * 2; 
+
+        for (int i = 0; i < maxDist; i++) {
+            // If we have reached the target, the path is clear.
+            // We usually treat the target tile as 'accessible' even if memory says dirt/wall
+            // because an enemy bot implies it's actually passable (or they are flying).
+            if (curr.equals(end)) {
+                return true;
+            }
+
+            // Get the next step towards the target
+            Direction dir = curr.directionTo(end);
+            if (dir == Direction.CENTER) {
+                return true; // We are already there
+            }
+
+            curr = curr.add(dir);
+
+            // Don't check the target tile itself for obstacles, just the path *to* it.
+            if (curr.equals(end)) {
+                return true;
+            }
+
+            // Check bounds just in case
+            if (!Utils.inBounds(curr.x, curr.y, mapHeight, mapWidth)) {
+                return false;
+            }
+
+            // Check memory
+            int idx = Utils.idx(curr.x, curr.y, mapHeight);
+            byte state = tileState[idx];
+
+            if (state == Constants.tileStates.WALL) {
+                return false;
+            }
+            if (state == Constants.tileStates.DIRT && !canBreakDirt) {
+                return false;
+            }
+            // If state is PASSABLE or 0 (unknown), we continue.
+        }
+
+        return false; // Should logically not be reached if maxDist is sufficient
     }
 }

@@ -1,4 +1,4 @@
-package botv2.gamePieces;
+package botv2prospector.gamePieces;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -9,8 +9,8 @@ import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv2.utils.*;
-import botv2.utils.ReportInfo.DecodedObject;
+import botv2prospector.utils.*;
+import botv2prospector.utils.ReportInfo.DecodedObject;
 
 public class RatKing extends GamePiece {
     int spawned = 0;

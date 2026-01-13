@@ -1,4 +1,4 @@
-package botv2.utils;
+package botv2prospector.utils;
 
 import battlecode.common.MapLocation;
 

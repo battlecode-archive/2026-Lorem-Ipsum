@@ -1,9 +1,9 @@
-package botv2;
+package botv2prospector;
 
 import battlecode.common.*;
-import botv2.gamePieces.GamePiece;
-import botv2.gamePieces.Miner;
-import botv2.gamePieces.RatKing;
+import botv2prospector.gamePieces.GamePiece;
+import botv2prospector.gamePieces.Miner;
+import botv2prospector.gamePieces.RatKing;
 
 public class RobotPlayer {
     static GamePiece thisPiece;

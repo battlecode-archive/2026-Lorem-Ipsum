@@ -1,4 +1,4 @@
-package botv2.gamePieces;
+package botv2prospector.gamePieces;
 
 
 import battlecode.common.Direction;
@@ -6,11 +6,11 @@ import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv2.utils.Constants;
-import botv2.utils.Log;
-import botv2.utils.ReportInfo;
-import botv2.utils.ReportInfo.DecodedObject;
-import botv2.utils.Utils;
+import botv2prospector.utils.Constants;
+import botv2prospector.utils.Log;
+import botv2prospector.utils.ReportInfo;
+import botv2prospector.utils.Utils;
+import botv2prospector.utils.ReportInfo.DecodedObject;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;

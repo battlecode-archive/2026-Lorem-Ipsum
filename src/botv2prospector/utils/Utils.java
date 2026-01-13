@@ -1,4 +1,4 @@
-package botv2.utils;
+package botv2prospector.utils;
 
 import java.util.Arrays;
 

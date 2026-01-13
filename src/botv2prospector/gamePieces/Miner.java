@@ -1,4 +1,4 @@
-package botv2.gamePieces;
+package botv2prospector.gamePieces;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -7,10 +7,10 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv2.utils.Constants;
-import botv2.utils.Log;
-import botv2.utils.ReportInfo;
-import botv2.utils.Utils;
+import botv2prospector.utils.Constants;
+import botv2prospector.utils.Log;
+import botv2prospector.utils.ReportInfo;
+import botv2prospector.utils.Utils;
 
 public class Miner extends BabyRat {
     int lastCatSighting = 0;
@@ -125,6 +125,7 @@ public class Miner extends BabyRat {
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         int nearestEnemyDist = Integer.MAX_VALUE;
+        currentLocation = rc.getLocation();
         for (RobotInfo bot : nearbyBots) {
             int dist = currentLocation.distanceSquaredTo(bot.location);
             if (bot.type == UnitType.CAT) {
@@ -136,7 +137,7 @@ public class Miner extends BabyRat {
                 }
             } else if (bot.team != myTeam) {
                 // Enemy
-                if (dist < nearestEnemyDist) {
+                if (dist < nearestEnemyDist && canGoStraight(currentLocation,bot.location,true)) {
                     rSTATE = Constants.BABY_STATES.ATTAK;
                     nearestEnemyInfo = bot;
                     nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
