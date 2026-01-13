@@ -206,7 +206,7 @@ public class RatKing extends GamePiece {
         MapLocation currentLoc = rc.getLocation();
 
         if (rc.getCurrentRatCost() <= Constants.ALLOW_BUILD &&
-                rc.getAllCheese() > Constants.MINIMUM_TO_BUILD_COEFFICIENT * rc.getCurrentRatCost()) {
+                rc.getAllCheese() > Constants.RAT_SAFETY_THRESHOLD + rc.getCurrentRatCost()) {
 
             trySpawnRat(rc, currentLoc, nearbyBots);
         }

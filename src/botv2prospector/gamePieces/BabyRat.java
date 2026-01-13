@@ -368,7 +368,11 @@ public class BabyRat extends GamePiece {
         currentLocation = rc.getLocation();
         if (currentLocation.equals(target)){
             dir = dir.rotateRight();
-            rc.turn(dir);
+            if(dir == Direction.CENTER){
+                dir = Direction.NORTH;
+            }
+            if(rc.canTurn())
+                rc.turn(dir);
         }
 
         // FIX #1: RESET IF TARGET CHANGED

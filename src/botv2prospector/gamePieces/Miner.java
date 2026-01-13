@@ -67,6 +67,9 @@ public class Miner extends BabyRat {
     }
 
     public void tick() throws battlecode.common.GameActionException {
+        if(dir == Direction.CENTER){
+            dir = Direction.NORTH;
+        }
         attemptRatKing();
         updateSharedInformation();
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
@@ -267,7 +270,7 @@ public class Miner extends BabyRat {
                 Log.stateChange(0, rSTATE);
             }
         }
-        if (rc.canTurn())
+        if (rc.canTurn() && dir != Direction.CENTER)
             rc.turn(dir);
     }
 
