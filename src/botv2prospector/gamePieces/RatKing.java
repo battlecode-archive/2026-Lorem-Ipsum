@@ -277,7 +277,6 @@ public class RatKing extends GamePiece {
         }
 
         if(targLoc != null){
-            System.out.println("EEEEE");
             Direction d = rc.getLocation().directionTo(targLoc);
             if(rc.canMove(d)){
                 rc.move(d);
