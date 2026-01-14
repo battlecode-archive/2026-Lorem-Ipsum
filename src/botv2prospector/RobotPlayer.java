@@ -4,6 +4,7 @@ import battlecode.common.*;
 import botv2prospector.gamePieces.GamePiece;
 import botv2prospector.gamePieces.Miner;
 import botv2prospector.gamePieces.RatKing;
+import botv2prospector.utils.Constants;
 
 public class RobotPlayer {
     static GamePiece thisPiece;
@@ -11,6 +12,7 @@ public class RobotPlayer {
 
     @SuppressWarnings("unused")
     public static void run(RobotController rc) throws GameActionException {
+        Constants.load(); 
         // Hello world! Standard output is very useful for debugging.
         // Everything you say here will be directly viewable in your terminal when you run a match!
         //System.out.println("I'm alive");

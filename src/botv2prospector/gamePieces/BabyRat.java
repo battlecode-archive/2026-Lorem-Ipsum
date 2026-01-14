@@ -8,150 +8,19 @@ import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv2prospector.utils.Constants;
 import botv2prospector.utils.Log;
-import botv2prospector.utils.ReportInfo;
 import botv2prospector.utils.Utils;
-import botv2prospector.utils.ReportInfo.DecodedObject;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;
-    public MapLocation[] ourRatKing;
-    public MapLocation[] mines = new MapLocation[10];
-    public MapLocation[] catLoc = new MapLocation[10];
-    public MapLocation[] ratKingLoc = new MapLocation[6];
-    public int[] ratKingsid = new int[6];
-    int mineI = 0;
-    int catI = 0;
-    int ratKingI = 0;
+
     int cheeseDistSq = -1;
     MapLocation cheeseTarget;
     boolean canBreakDirt;
-    MapLocation targLoc;
 
     public BabyRat(battlecode.common.RobotController rc, boolean cb) throws GameActionException{
-        super(rc);
+        super(rc,false);
         this.canBreakDirt = cb;
         ourRatKing = new MapLocation[6];
-    }
-
-    public void updateSharedInformation() throws GameActionException{
-        this.currentLocation = rc.getLocation();
-        for(int i = 0; i < 5; i++){
-            MapLocation e = new MapLocation(readArray(i*Constants.RAT_KING_BIT_SIZE, 6), readArray(i*Constants.RAT_KING_BIT_SIZE+6, 6));
-            if(ourRatKing[i] == null || !e.equals(ourRatKing[i])){
-                ourRatKing[i] = e;
-            }
-        }
-        for(int i = 0; i < 50; i++){
-            if(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS + i*Constants.REPORT_BIT_SIZE + Constants.REPORT_BIT_SIZE >= 640) break;
-            int info = readArray(Constants.RAT_KING_BIT_SIZE*Constants.RAT_KINGS+i*Constants.REPORT_BIT_SIZE, Constants.REPORT_BIT_SIZE);
-            DecodedObject a = ReportInfo.decode(info);
-            if(a.type == 0){
-                break;
-            }else{
-                if(a.type == 1){
-                    //Gold Mine!
-                    boolean exists = false;
-                    for(MapLocation loc: mines){
-                        if (a.loc.equals(loc)){
-                            exists = true;
-                            break;
-                        }
-                    }
-                    if(!exists){
-                        if(mineI<10){
-                            mines[mineI] = a.loc;
-                            mineI += 1;
-                            setTarget();
-                        }else{
-                            Log.warn("Too many mines ts cooked");
-                        }
-                    }
-
-                }else if(a.type == 2){
-                    //Cats!
-                    boolean exists = false;
-                    for(MapLocation loc: catLoc){
-                        if (a.loc.equals(loc)){
-                            exists = true;
-                            break;
-                        }
-                    }
-                    if(!exists){
-                        if(catI<10){
-                            catLoc[catI] = a.loc;
-                            catI += 1;
-                        }else{
-                            Log.warn("Too many cats ts cooked");
-                        }
-                    }
-
-                }else if(a.type == 3){
-                    //Rat King!
-                    boolean exists = false;
-                    for(int id: ratKingsid){
-                        if (a.id == id){
-                            exists = true;
-                            break;
-                        }
-                    }
-                    if(!exists){
-                        if(ratKingI<6){
-                            ratKingLoc[ratKingI] = a.loc;
-                            ratKingsid[ratKingI] = a.id;
-                            ratKingI += 1;
-                        }else{
-                            Log.warn("Too many Rat Kings ts cooked");
-                        }
-                    }else{
-                        //update new    
-                        for(int j = 0; j < ratKingI; j++){
-                            if(ratKingsid[j] == a.id){
-                                ratKingLoc[j] = a.loc;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    public void setTarget() {
-        if (mineI != 0) {
-            int dsq = -1;
-            for (int i = 0; i < mineI; i++) {
-                int newDsq = currentLocation.distanceSquaredTo(mines[i]);
-                if (dsq == -1 || newDsq < dsq) {
-                    targLoc = mines[i];
-                    dsq = newDsq;
-                }
-            }
-        } else {
-            int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
-
-            switch (side) {
-                case 0: // left
-                    targLoc = new MapLocation(
-                            rng.nextInt(Constants.SCOUT_BORDER_DIST),
-                            rng.nextInt(mapHeight));
-                    break;
-                case 1: // right
-                    targLoc = new MapLocation(
-                            mapWidth - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST),
-                            rng.nextInt(mapHeight));
-                    break;
-                case 2: // bottom
-                    targLoc = new MapLocation(
-                            rng.nextInt(mapWidth),
-                            rng.nextInt(Constants.SCOUT_BORDER_DIST));
-                    break;
-                default: // top
-                    targLoc = new MapLocation(
-                            rng.nextInt(mapWidth),
-                            mapHeight - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST));
-                    break;
-            }
-        }
     }
 
     // ------------------------------------------------------------------------

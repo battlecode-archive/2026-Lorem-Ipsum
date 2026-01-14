@@ -20,16 +20,13 @@ public class Constants {
         Direction.WEST,
     };
 
-    public static final byte ALLOW_BUILD = 50;
-    public static final int RAT_SAFETY_THRESHOLD = 500;
-    public static final int MINE_DIRT_THRESHHOLD = 300;
     public static class tileStates{
         public static final byte UNKNOWN = 0;
         public static final byte PASSABLE = 1;
         public static final byte WALL = 2;
         public static final byte DIRT = 3;
     }
-    public static final byte MAX_RAW_CHEESE = 40;
+
     public static class BABY_STATES{
         public static final byte SCOUT = 0;
         public static final byte MINE = 1;
@@ -38,28 +35,76 @@ public class Constants {
         public static final byte REPORT = 4;
         public static final byte ATTAK = 5;
     }
-
-    public static final byte MAX_RANDOM_SEARCH = 50;
     public static final byte MAX_REPORTS = 50;
-
     public static final byte REPORT_BIT_SIZE = 18;
     public static final byte RAT_KINGS = 5;
-    public static final int RAT_KING_SPAWN_CHEESE = 350;
     public  static final byte RAT_KING_BIT_SIZE = 12;
-
-    public static final byte SCOUT_CAT_LURE = 10;
-    public static final byte SCOUT_BORDER_DIST = 5;
-    public static final byte SCOUT_TARGET_RESET_TIME = 80;
-    public static final byte SCOUT_TARGET_RESET_LOC = 5;
-
-    public static final int MAX_ATTACK_TIME = 5;
-
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = true;
     public static final boolean LOG_INFO = false;
 
-    public static final int CAT_LURE_DIST = 50;
+    //////////////////// TUNE BELOW ///////////////////////////
 
-    public static final int SPAWN_NEWKING = 1800;
-    public static final int MAX_CHEESE_PER_ATTACK = 16; 
+    public static int ALLOW_BUILD = 50;
+    public static int RAT_SAFETY_THRESHOLD = 500;
+    public static int MINE_DIRT_THRESHHOLD = 300;
+
+    public static int MAX_RAW_CHEESE = 40;
+
+    public static int RAT_KING_SPAWN_CHEESE = 350;
+
+    public static int SCOUT_CAT_LURE = 10;
+    public static int SCOUT_BORDER_DIST = 5;
+    public static int SCOUT_TARGET_RESET_TIME = 80;
+    public static int SCOUT_TARGET_RESET_LOC = 5;
+
+    public static int MAX_ATTACK_TIME = 5;
+
+    public static int CAT_LURE_DIST = 50;
+
+    public static int SPAWN_NEWKING = 1800;
+    public static int MAX_CHEESE_PER_ATTACK = 16; 
+
+    /**
+     * Call this function at the very start of your RobotPlayer.run()
+     * It looks for System Properties passed by the Python tuner.
+     */
+    public static void load() {
+        try {
+            // We use a helper to keep code clean and handle missing flags nicely
+            ALLOW_BUILD = getInt("bc.tune.allowBuild", ALLOW_BUILD);
+            RAT_SAFETY_THRESHOLD = getInt("bc.tune.ratSafety", RAT_SAFETY_THRESHOLD);
+            MINE_DIRT_THRESHHOLD = getInt("bc.tune.mineDirt", MINE_DIRT_THRESHHOLD);
+            MAX_RAW_CHEESE = getInt("bc.tune.maxRawCheese", MAX_RAW_CHEESE);
+            RAT_KING_SPAWN_CHEESE = getInt("bc.tune.kingSpawnCheese", RAT_KING_SPAWN_CHEESE);
+            
+            SCOUT_CAT_LURE = getInt("bc.tune.scoutCatLure", SCOUT_CAT_LURE);
+            SCOUT_BORDER_DIST = getInt("bc.tune.scoutBorder", SCOUT_BORDER_DIST);
+            SCOUT_TARGET_RESET_TIME = getInt("bc.tune.scoutResetTime", SCOUT_TARGET_RESET_TIME);
+            SCOUT_TARGET_RESET_LOC = getInt("bc.tune.scoutResetLoc", SCOUT_TARGET_RESET_LOC);
+            
+            MAX_ATTACK_TIME = getInt("bc.tune.maxAttackTime", MAX_ATTACK_TIME);
+            CAT_LURE_DIST = getInt("bc.tune.catLureDist", CAT_LURE_DIST);
+            SPAWN_NEWKING = getInt("bc.tune.spawnNewKing", SPAWN_NEWKING);
+            MAX_CHEESE_PER_ATTACK = getInt("bc.tune.maxCheeseAttack", MAX_CHEESE_PER_ATTACK);
+
+            // Optional: Print to console so you can verify in match logs that it worked
+            System.out.println("Tuner Loaded.");
+            
+        } catch (Exception e) {
+            System.out.println("Tuner failed to load. Using defaults.");
+            e.printStackTrace();
+        }
+    }
+
+    private static int getInt(String key, int defaultValue) {
+        String val = System.getProperty(key);
+        if (val == null) return defaultValue;
+        try {
+            // Parse as double first then cast to int, just in case Python sends "50.0"
+            return (int) Double.parseDouble(val);
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
 }

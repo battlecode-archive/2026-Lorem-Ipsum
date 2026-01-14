@@ -19,7 +19,7 @@ public class RatKing extends GamePiece {
     DecodedObject[] recievedReports = new DecodedObject[50];
 
     public RatKing(battlecode.common.RobotController rc) throws GameActionException {
-        super(rc);
+        super(rc,true);
         for (int i = 0; i < 5; i++) {
             int a = readArray(Constants.RAT_KING_BIT_SIZE * i, Constants.RAT_KING_BIT_SIZE);
             if (a == 0) {
@@ -131,6 +131,7 @@ public class RatKing extends GamePiece {
     public void tick() throws GameActionException {
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.RAT_KING.visionConeRadiusSquared);
         handleMap(mapInfos,-1);
+        updateSharedInformation();
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);
@@ -272,6 +273,14 @@ public class RatKing extends GamePiece {
                 }
             } else {
                 Log.info("RECIEVED REPORT, NO SPACE TO WRITE");
+            }
+        }
+
+        if(targLoc != null){
+            System.out.println("EEEEE");
+            Direction d = rc.getLocation().directionTo(targLoc);
+            if(rc.canMove(d)){
+                rc.move(d);
             }
         }
     }
