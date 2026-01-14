@@ -5,6 +5,7 @@ import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
+import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv2prospector.utils.Constants;
@@ -29,10 +30,20 @@ public class Miner extends BabyRat {
 
 
     public void tick() throws battlecode.common.GameActionException {
+        canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
+        int currentDefenceDist = -1;
+        Message[] messages = rc.readSqueaks(rc.getRoundNum()-1);
+        for(int i = 0; i < messages.length; i++){
+            ReportInfo.DecodedObject bob = ReportInfo.decode(messages[i].getBytes());
+            int dist = currentLocation.distanceSquaredTo(bob.loc);
+            if(canGoStraight(currentLocation,bob.loc,canBreakDirt) && (currentDefenceDist == -1 || dist < currentDefenceDist)){
+                targLoc = bob.loc;
+                currentDefenceDist = dist;
+            }
+        }
         if(dir == Direction.CENTER){
             dir = Direction.NORTH;
         }
-        canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
         attemptRatKing();
         updateSharedInformation();
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
@@ -201,10 +212,16 @@ public class Miner extends BabyRat {
                 Log.stateChange(0, rSTATE);
             }
         } else if (rSTATE == Constants.BABY_STATES.ATTAK) {
+            ReportInfo r = new ReportInfo();
+            r.loc = nearestEnemyInfo.location;
+            r.type = 3;
+            rc.squeak(r.encode());
+            
             timeAttacking += 1;
             if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {
                 timeAttacking = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
+                setTarget();
                 Log.stateChange(2, rSTATE);
             } else {
                 if (rc.canTurn()) {

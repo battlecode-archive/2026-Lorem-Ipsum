@@ -145,6 +145,13 @@ public class RatKing extends GamePiece {
                     target = r;
                 }
             }
+            MapLocation currentLoc = rc.getLocation();
+            if(target.getType() != UnitType.CAT && canGoStraight(currentLoc,target.location,true)){
+                ReportInfo squeekReport = new ReportInfo();
+                squeekReport.loc = target.location;
+                squeekReport.type = 3;
+                rc.squeak(squeekReport.encode());
+            }
 
             if (rc.canAttack(target.location)) {
                 rc.attack(target.location);
@@ -161,7 +168,6 @@ public class RatKing extends GamePiece {
                         && rc.canRemoveDirt(dirt)) {
 
                     rc.removeDirt(dirt);
-                    movedOrDug = true;
                 }
             }
 
@@ -173,14 +179,18 @@ public class RatKing extends GamePiece {
                     movedOrDug = true;
                 }
             }
+            currentLoc = rc.getLocation();
 
-            // 3. ALWAYS attempt dirt placement
+            // 3. ALWAYS attempt dirt placement or rat placement
             target = threats[0];
             for (RobotInfo r : threats) {
                 if (r.type == UnitType.CAT ||
                         r.location.distanceSquaredTo(rc.getLocation()) < target.location
                                 .distanceSquaredTo(rc.getLocation())) {
                     target = r;
+                }
+                if(r.type == UnitType.BABY_RAT){
+                    trySpawnRat(rc, currentLoc, nearbyBots);
                 }
             }
 

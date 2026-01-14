@@ -20,7 +20,7 @@ public class Constants {
         Direction.WEST,
     };
 
-    public static final byte ALLOW_BUILD = 80;
+    public static final byte ALLOW_BUILD = 50;
     public static final int RAT_SAFETY_THRESHOLD = 500;
     public static final int MINE_DIRT_THRESHHOLD = 300;
     public static class tileStates{
