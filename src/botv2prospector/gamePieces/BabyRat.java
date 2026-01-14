@@ -25,6 +25,7 @@ public class BabyRat extends GamePiece {
     int cheeseDistSq = -1;
     MapLocation cheeseTarget;
     boolean canBreakDirt;
+    MapLocation targLoc;
 
     public BabyRat(battlecode.common.RobotController rc, boolean cb) throws GameActionException{
         super(rc);
@@ -60,6 +61,7 @@ public class BabyRat extends GamePiece {
                         if(mineI<10){
                             mines[mineI] = a.loc;
                             mineI += 1;
+                            setTarget();
                         }else{
                             Log.warn("Too many mines ts cooked");
                         }
@@ -110,6 +112,44 @@ public class BabyRat extends GamePiece {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    public void setTarget() {
+        if (mineI != 0) {
+            int dsq = -1;
+            for (int i = 0; i < mineI; i++) {
+                int newDsq = currentLocation.distanceSquaredTo(mines[i]);
+                if (dsq == -1 || newDsq < dsq) {
+                    targLoc = mines[i];
+                    dsq = newDsq;
+                }
+            }
+        } else {
+            int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
+
+            switch (side) {
+                case 0: // left
+                    targLoc = new MapLocation(
+                            rng.nextInt(Constants.SCOUT_BORDER_DIST),
+                            rng.nextInt(mapHeight));
+                    break;
+                case 1: // right
+                    targLoc = new MapLocation(
+                            mapWidth - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST),
+                            rng.nextInt(mapHeight));
+                    break;
+                case 2: // bottom
+                    targLoc = new MapLocation(
+                            rng.nextInt(mapWidth),
+                            rng.nextInt(Constants.SCOUT_BORDER_DIST));
+                    break;
+                default: // top
+                    targLoc = new MapLocation(
+                            rng.nextInt(mapWidth),
+                            mapHeight - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST));
+                    break;
             }
         }
     }

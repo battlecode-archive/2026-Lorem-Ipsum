@@ -16,7 +16,6 @@ public class Miner extends BabyRat {
     int lastCatSighting = 0;
     int timeSpentScouting = 0;
     MapLocation enemySpawn;
-    MapLocation targLoc;
     int timeAttacking;
     RobotInfo nearestEnemyInfo = null;
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
@@ -28,43 +27,6 @@ public class Miner extends BabyRat {
         enemySpawn = new MapLocation(mapWidth - 1 - currentLocation.x, mapHeight - 1 - currentLocation.y);
     }
 
-    public void setTarget() {
-        if (mineI != 0) {
-            int dsq = -1;
-            for (int i = 0; i < mineI; i++) {
-                int newDsq = currentLocation.distanceSquaredTo(mines[i]);
-                if (dsq == -1 || newDsq < dsq) {
-                    targLoc = mines[i];
-                    dsq = newDsq;
-                }
-            }
-        } else {
-            int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
-
-            switch (side) {
-                case 0: // left
-                    targLoc = new MapLocation(
-                            rng.nextInt(Constants.SCOUT_BORDER_DIST),
-                            rng.nextInt(mapHeight));
-                    break;
-                case 1: // right
-                    targLoc = new MapLocation(
-                            mapWidth - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST),
-                            rng.nextInt(mapHeight));
-                    break;
-                case 2: // bottom
-                    targLoc = new MapLocation(
-                            rng.nextInt(mapWidth),
-                            rng.nextInt(Constants.SCOUT_BORDER_DIST));
-                    break;
-                default: // top
-                    targLoc = new MapLocation(
-                            rng.nextInt(mapWidth),
-                            mapHeight - 1 - rng.nextInt(Constants.SCOUT_BORDER_DIST));
-                    break;
-            }
-        }
-    }
 
     public void tick() throws battlecode.common.GameActionException {
         if(dir == Direction.CENTER){
