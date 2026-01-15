@@ -36,7 +36,7 @@ public class Miner extends BabyRat {
         for(int i = 0; i < messages.length; i++){
             ReportInfo.DecodedObject bob = ReportInfo.decode(messages[i].getBytes());
             int dist = currentLocation.distanceSquaredTo(bob.loc);
-            if(canGoStraight(currentLocation,bob.loc,canBreakDirt) && (currentDefenceDist == -1 || dist < currentDefenceDist)){
+            if(bob.type == 3 && canGoStraight(currentLocation,bob.loc,canBreakDirt) && (currentDefenceDist == -1 || dist < currentDefenceDist)){
                 targLoc = bob.loc;
                 currentDefenceDist = dist;
             }
@@ -212,10 +212,10 @@ public class Miner extends BabyRat {
                 Log.stateChange(0, rSTATE);
             }
         } else if (rSTATE == Constants.BABY_STATES.ATTAK) {
-            ReportInfo r = new ReportInfo();
+            /*ReportInfo r = new ReportInfo();
             r.loc = nearestEnemyInfo.location;
             r.type = 3;
-            rc.squeak(r.encode());
+            rc.squeak(r.encode());*/
             
             timeAttacking += 1;
             if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {

@@ -147,12 +147,12 @@ public class RatKing extends GamePiece {
                 }
             }
             MapLocation currentLoc = rc.getLocation();
-            if(target.getType() != UnitType.CAT && canGoStraight(currentLoc,target.location,true)){
+            /*if(target.getType() != UnitType.CAT && canGoStraight(currentLoc,target.location,true)){
                 ReportInfo squeekReport = new ReportInfo();
                 squeekReport.loc = target.location;
                 squeekReport.type = 3;
                 rc.squeak(squeekReport.encode());
-            }
+            }*/
 
             if (rc.canAttack(target.location)) {
                 rc.attack(target.location);
