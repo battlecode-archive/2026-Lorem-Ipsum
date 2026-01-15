@@ -222,7 +222,11 @@ public class RatKing extends GamePiece {
                 + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
-
+         if (rc.getCurrentRatCost() <= Constants.ALLOW_BUILD &&
+                rc.getAllCheese() > Constants.RAT_SAFETY_THRESHOLD + rc.getCurrentRatCost()) {
+            trySpawnRat(rc, currentLoc, nearbyBots);
+        }
+        /*
        // 1. Calculate Gross Income (The true power of your economy)
 // Formula: (Change in Bank) + (Money we spent last turn)
 int currentCheese = rc.getAllCheese();
@@ -277,7 +281,7 @@ if (shouldBuild) {
 }
 
 // 6. Update Tracker (CRITICAL: Must be at end of turn logic)
-lastTurnCheese = rc.getAllCheese();
+lastTurnCheese = rc.getAllCheese();*/
 
         Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message message : messages) {
