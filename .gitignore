@@ -1,6 +1,5 @@
 ###### GRADLE ######
 
-.gradle
 **/build/
 !src/**/build/
 
