@@ -45,9 +45,11 @@ public class Constants {
 
     //////////////////// TUNE BELOW ///////////////////////////
 
-    public static int ALLOW_BUILD = 50;
+    public static int ALLOW_BUILD = 100;
     public static int RAT_SAFETY_THRESHOLD = 500;
-    public static int MINE_DIRT_THRESHHOLD = 300;
+    public static int MINE_DIRT_THRESHHOLD = 1000;
+    public static int MIN_BUILD = 10;
+
 
     public static int MAX_RAW_CHEESE = 40;
 
@@ -61,6 +63,7 @@ public class Constants {
     public static int MAX_ATTACK_TIME = 5;
 
     public static int CAT_LURE_DIST = 50;
+    public static int MAX_TIME_IN_CAT_STATE = 5;
 
     public static int SPAWN_NEWKING = 1800;
     public static int MAX_CHEESE_PER_ATTACK = 16; 

@@ -17,6 +17,12 @@ public class RatKing extends GamePiece {
     int reportI = 0;
     int myId = -1;
     DecodedObject[] recievedReports = new DecodedObject[50];
+    // Tracks the cheese balance at the end of the previous turn
+    int lastTurnCheese = 0;
+    // Tracks how much we spent on units in the previous turn
+    int cheeseSpentLastTurn = 0;
+    // The calculated average income (Initialized to 0)
+    double avgIncome = 0;
 
     public RatKing(battlecode.common.RobotController rc) throws GameActionException {
         super(rc,true);
@@ -99,7 +105,7 @@ public class RatKing extends GamePiece {
         };
     }
 
-    void trySpawnRat(
+    boolean trySpawnRat(
             RobotController rc,
             MapLocation currentLoc,
             RobotInfo[] nearbyRobots) throws GameActionException {
@@ -118,9 +124,10 @@ public class RatKing extends GamePiece {
 
             if (rc.canBuildRat(loc)) {
                 rc.buildRat(loc);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     public void writeLocation(MapLocation c) throws GameActionException {
@@ -216,11 +223,62 @@ public class RatKing extends GamePiece {
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
 
-        if (rc.getCurrentRatCost() <= Constants.ALLOW_BUILD &&
-                rc.getAllCheese() > Constants.RAT_SAFETY_THRESHOLD + rc.getCurrentRatCost()) {
+       // 1. Calculate Gross Income (The true power of your economy)
+// Formula: (Change in Bank) + (Money we spent last turn)
+int currentCheese = rc.getAllCheese();
+int grossIncome = (currentCheese - lastTurnCheese) + cheeseSpentLastTurn;
 
-            trySpawnRat(rc, currentLoc, nearbyBots);
+// 2. Update Average Income (Exponential Moving Average)
+// The 0.1 factor effectively creates an average over the last ~10 turns.
+if (rc.getRoundNum() <= 1) {
+    avgIncome = grossIncome; // Initialize
+} else {
+    avgIncome = (avgIncome * 0.9) + (grossIncome * 0.1);
+}
+
+// Reset expense tracker for the current turn
+cheeseSpentLastTurn = 0; 
+
+// 3. Define Thresholds
+int currentRatCost = rc.getCurrentRatCost();
+int criticalCost = 20; // ~0-7 Rats (Danger Zone)
+int baseGoalCost = 50; // ~16 Rats (Base Goal)
+
+// 4. Decision Logic
+boolean shouldBuild = false;
+int safetyBuffer = Constants.RAT_SAFETY_THRESHOLD; // e.g. 500
+
+if (currentRatCost <= criticalCost) {
+    // [SURVIVAL] We are dying. Ignore safety, build immediately.
+    safetyBuffer = 0;
+    shouldBuild = true;
+} else if (currentRatCost < baseGoalCost) {
+    // [BASE] We are building up to our 16 rat army. Build normally.
+    shouldBuild = true;
+} else {
+    // [EXPANSION] We have >16 rats. 
+    // Only build if our AVERAGE income supports constant production.
+    // 20 income is roughly enough to sustain continuous rat production.
+    if (avgIncome > 20) {
+        shouldBuild = true;
+    }
+}
+
+// 5. Execute Build
+if (shouldBuild) {
+    // Check if we can afford it (Cost + Safety Buffer)
+    if (currentCheese >= currentRatCost + safetyBuffer) {
+        // Attempt to spawn
+        if (trySpawnRat(rc, currentLoc, nearbyBots)) {
+            // Track the expense so next turn's income calculation is accurate
+            cheeseSpentLastTurn += currentRatCost; 
         }
+    }
+}
+
+// 6. Update Tracker (CRITICAL: Must be at end of turn logic)
+lastTurnCheese = rc.getAllCheese();
+
         Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message message : messages) {
             if (Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + reportI * Constants.REPORT_BIT_SIZE
@@ -276,11 +334,11 @@ public class RatKing extends GamePiece {
             }
         }
 
-        if(targLoc != null){
+        /*if(targLoc != null){
             Direction d = rc.getLocation().directionTo(targLoc);
             if(rc.canMove(d)){
                 rc.move(d);
             }
-        }
+        }*/
     }
 }

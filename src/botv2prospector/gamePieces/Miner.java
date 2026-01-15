@@ -21,6 +21,7 @@ public class Miner extends BabyRat {
     RobotInfo nearestEnemyInfo = null;
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
     int reportI = 0;
+    int timeInCatState = 0;
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
@@ -55,6 +56,10 @@ public class Miner extends BabyRat {
             Log.info("Transfered " + (rawCheese + "") + " cheese.");
             Log.stateChange(1, rSTATE);
             rawCheese = 0;
+        }
+        if(rawCheese >= Constants.MAX_RAW_CHEESE && (rSTATE == Constants.BABY_STATES.SCOUT || rc.getAllCheese() <= Constants.RAT_SAFETY_THRESHOLD)){
+            rSTATE = Constants.BABY_STATES.RETURN;
+            Log.stateChange(1, rSTATE);
         }
         for (MapInfo mapInfo : mapInfos) {
             if (rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0) {
@@ -111,6 +116,8 @@ public class Miner extends BabyRat {
                     Log.stateChange(2, rSTATE);
                     nearestEnemyInfo = bot;
                     nearestEnemyDist = dist;
+                    timeInCatState = 0;
+
                 }
             } else if (bot.team != myTeam) {
                 // Enemy
@@ -169,47 +176,61 @@ public class Miner extends BabyRat {
         } else if (rSTATE == Constants.BABY_STATES.RETURN) {
             moveToTarget(nearestKing());
         } else if (rSTATE == Constants.BABY_STATES.CAT) {
-
-            boolean isThreateningKing = false;
-
-            // 1. Check if the cat is near any of our Rat Kings
-            if (nearestEnemyInfo != null) {
-                for (MapLocation kingLoc : ourRatKing) {
-                    // Check if King exists and Cat is within ~7 tiles (49 distSq)
-                    if (kingLoc != null && nearestEnemyInfo.location.distanceSquaredTo(kingLoc) <= 49) {
-                        isThreateningKing = true;
-                        break;
-                    }
-                }
-            }
-
-            // 2. Decide Movement
-            if (isThreateningKing) {
-                // DEFEND: The Cat is too close to our King -> Attack (Move to engage)
-                moveToTarget(nearestEnemyInfo.location);
-            } else {
-                // LURE: The Cat is safe distance from King -> Kite it away
-                if (currentLocation.distanceSquaredTo(enemySpawn) < Constants.CAT_LURE_DIST) {
-                    moveToTarget(enemySpawn);
-                } else if (nearestEnemyInfo != null) {
-                    // Move Perpendicular (90 degrees) to the Cat
-                    Direction toCat = currentLocation.directionTo(nearestEnemyInfo.location);
-                    Direction d = toCat.rotateRight().rotateRight();
-
-                    // Simple check: if blocked right, try left
-                    if (!canEnter(d)) {
-                        d = toCat.rotateLeft().rotateLeft();
-                    }
-                    moveOrDig(d);
-                }
-            }
-
-            // 3. State Maintenance
-            lastCatSighting += 1;
-            if (lastCatSighting >= Constants.SCOUT_CAT_LURE) {
+            timeInCatState += 1;
+            if(timeInCatState >= Constants.MAX_TIME_IN_CAT_STATE){
+                timeInCatState = 0;
                 lastCatSighting = 0;
                 rSTATE = Constants.BABY_STATES.SCOUT;
                 Log.stateChange(0, rSTATE);
+            }else if (nearestEnemyInfo != null) {
+                MapLocation catLoc = nearestEnemyInfo.location;
+                Direction catFacingDir = nearestEnemyInfo.direction; // Where cat is looking
+                Direction dirFromCatToMe = catLoc.directionTo(currentLocation); // Where we are relative to cat
+
+                // 1. Calculate angles in degrees using atan2(deltaY, deltaX)
+                double catFacingAngle = Math.toDegrees(Math.atan2(catFacingDir.getDeltaY(), catFacingDir.getDeltaX()));
+                double angleToMe = Math.toDegrees(Math.atan2(dirFromCatToMe.getDeltaY(), dirFromCatToMe.getDeltaX()));
+
+                // 2. Calculate the smallest difference between the two angles (0 to 180)
+                double angleDiff = Math.abs(catFacingAngle - angleToMe);
+                if (angleDiff > 180) {
+                    angleDiff = 360 - angleDiff;
+                }
+
+                // 3. Check if we are inside the cone
+                boolean isInVisionCone = false;
+                
+                // Must be close enough AND within the angle spread
+                // We divide visionConeAngle by 2 because the cone spreads left and right from center
+                if (catLoc.distanceSquaredTo(currentLocation) <= UnitType.CAT.visionConeRadiusSquared) {
+                    if (angleDiff <= (UnitType.CAT.visionConeAngle / 2.0)) {
+                        isInVisionCone = true;
+                    }
+                }
+
+                // 4. React
+                if (isInVisionCone) {
+                    // We are SEEN: Run away!
+                    // dirFromCatToMe points away from the cat, so moving this way increases distance
+                    moveOrDig(dirFromCatToMe);
+                } else {
+                    // We are HIDDEN: Attack!
+                    moveToTarget(catLoc);
+                    if(rc.canAttack(catLoc)){
+                        rc.attack(catLoc);
+                    }
+                }
+
+                lastCatSighting = 0;
+
+            } else {
+                // Lost track of cat
+                lastCatSighting += 1;
+                if (lastCatSighting >= Constants.SCOUT_CAT_LURE) {
+                    lastCatSighting = 0;
+                    rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(0, rSTATE);
+                }
             }
         } else if (rSTATE == Constants.BABY_STATES.ATTAK) {
             /*ReportInfo r = new ReportInfo();
