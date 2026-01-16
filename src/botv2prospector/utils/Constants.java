@@ -20,6 +20,7 @@ public class Constants {
         Direction.WEST,
     };
 
+
     public static class tileStates{
         public static final byte UNKNOWN = 0;
         public static final byte PASSABLE = 1;
@@ -35,6 +36,8 @@ public class Constants {
         public static final byte REPORT = 4;
         public static final byte ATTAK = 5;
     }
+    public static final int START_CHEESE = 2500;
+
     public static final byte MAX_REPORTS = 50;
     public static final byte REPORT_BIT_SIZE = 18;
     public static final byte RAT_KINGS = 5;
@@ -44,11 +47,14 @@ public class Constants {
     public static final boolean LOG_INFO = false;
 
     //////////////////// TUNE BELOW ///////////////////////////
-
-    public static int ALLOW_BUILD = 50;
-    public static int RAT_SAFETY_THRESHOLD = 500;
+    public static int RAT_SAFETY_THRESHOLD = 1000;
     public static int MINE_DIRT_THRESHHOLD = 500;
-    public static int MIN_BUILD = 10;
+    public static int BASE_BUILD_RAT = 20;
+    public static int PANIC_BUILD_RAT = 20;
+    public static int DIRT_CHEAP_RAT = 10;
+    public static int MINE_BONUS = 5; //How much to add to max cost per mine
+    public static int BONUS_PER_X_CHEESE = 10; //How much bonus per X cheese
+    public static int CHEESE_PER_BONUS = 200; //How much cheese before bonus is applies 
 
 
     public static int MAX_RAW_CHEESE = 40;
@@ -64,8 +70,8 @@ public class Constants {
 
     public static int CAT_LURE_DIST = 50;
     public static int MAX_TIME_IN_CAT_STATE = 5;
+    public static int SPAWN_NEWKING = 500; //Round num
 
-    public static int SPAWN_NEWKING = 500;
     public static int MAX_CHEESE_PER_ATTACK = 16; 
 
     /**
@@ -75,7 +81,6 @@ public class Constants {
     public static void load() {
         try {
             // We use a helper to keep code clean and handle missing flags nicely
-            ALLOW_BUILD = getInt("bc.tune.allowBuild", ALLOW_BUILD);
             RAT_SAFETY_THRESHOLD = getInt("bc.tune.ratSafety", RAT_SAFETY_THRESHOLD);
             MINE_DIRT_THRESHHOLD = getInt("bc.tune.mineDirt", MINE_DIRT_THRESHHOLD);
             MAX_RAW_CHEESE = getInt("bc.tune.maxRawCheese", MAX_RAW_CHEESE);
