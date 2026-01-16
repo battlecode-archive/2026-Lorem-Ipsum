@@ -1,6 +1,7 @@
 package botv2prospector.gamePieces;
 
 
+
 import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -22,6 +23,7 @@ public class BabyRat extends GamePiece {
         super(rc,false);
         this.canBreakDirt = cb;
         ourRatKing = new MapLocation[6];
+        initPathing();
     }
 
     // ------------------------------------------------------------------------

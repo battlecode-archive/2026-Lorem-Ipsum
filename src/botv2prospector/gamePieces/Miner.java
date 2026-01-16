@@ -236,10 +236,12 @@ public class Miner extends BabyRat {
                 }
             }
         } else if (rSTATE == Constants.BABY_STATES.ATTAK) {
-            /*ReportInfo r = new ReportInfo();
-            r.loc = nearestEnemyInfo.location;
-            r.type = 3;
-            rc.squeak(r.encode());*/
+            if(nearestEnemyInfo.getType() == UnitType.RAT_KING){
+                ReportInfo r = new ReportInfo();
+                r.loc = nearestEnemyInfo.location;
+                r.type = 3;
+                rc.squeak(r.encode());
+            }
             
             timeAttacking += 1;
             if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {

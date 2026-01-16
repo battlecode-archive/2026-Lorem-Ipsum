@@ -218,8 +218,6 @@ public class RatKing extends GamePiece {
         }
 
         MapLocation c = rc.getLocation();
-        Log.info("We havee " + (rc.getAllCheese() + "") + " cheese in stock. Current cost to spawn rat: "
-                + (rc.getCurrentRatCost() + ""));
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
 
@@ -312,9 +310,11 @@ public class RatKing extends GamePiece {
         }
 
         /*if(targLoc != null){
-            Direction d = rc.getLocation().directionTo(targLoc);
-            if(rc.canMove(d)){
-                rc.move(d);
+            if(rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST){
+                Direction d = rc.getLocation().directionTo(targLoc);
+                if(rc.canMove(d)){
+                    rc.move(d);
+                }
             }
         }*/
     }
