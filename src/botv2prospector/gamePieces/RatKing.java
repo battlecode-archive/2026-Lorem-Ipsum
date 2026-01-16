@@ -26,7 +26,7 @@ public class RatKing extends GamePiece {
 
     public RatKing(battlecode.common.RobotController rc) throws GameActionException {
         super(rc,true);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < Constants.RAT_KINGS; i++) {
             int a = readArray(Constants.RAT_KING_BIT_SIZE * i, Constants.RAT_KING_BIT_SIZE);
             if (a == 0) {
                 myId = i;

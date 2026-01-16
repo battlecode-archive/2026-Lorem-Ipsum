@@ -8,7 +8,6 @@ import botv2prospector.utils.Constants;
 
 public class RobotPlayer {
     static GamePiece thisPiece;
-    static int type; //0 = scout, 1 = miner, 2 = soldier
 
     @SuppressWarnings("unused")
     public static void run(RobotController rc) throws GameActionException {
@@ -19,18 +18,24 @@ public class RobotPlayer {
 
         // You can also use indicators to save debug notes in replays.
         //rc.setIndicatorString("Hello world!");
+        boolean wasBaby = false;
         switch(rc.getType()){
             case UnitType.RAT_KING:
                 thisPiece = new RatKing(rc);
                 break;
             case UnitType.BABY_RAT:
                 thisPiece = new Miner(rc);
+                wasBaby = true;
                 break;
             default:
                 break;
         }
         while (true) {
             try {
+                if(wasBaby && rc.getType() == UnitType.RAT_KING){
+                    thisPiece = new RatKing(rc);
+                    wasBaby = false;
+                }
                 thisPiece.tick();
             }
              catch (GameActionException e) {

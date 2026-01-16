@@ -40,7 +40,6 @@ public class Constants {
 
     public static final byte MAX_REPORTS = 50;
     public static final byte REPORT_BIT_SIZE = 18;
-    public static final byte RAT_KINGS = 5;
     public  static final byte RAT_KING_BIT_SIZE = 12;
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = true;
@@ -49,8 +48,8 @@ public class Constants {
     //////////////////// TUNE BELOW ///////////////////////////
     public static int RAT_SAFETY_THRESHOLD = 1000;
     public static int MINE_DIRT_THRESHHOLD = 500;
-    public static int BASE_BUILD_RAT = 20;
-    public static int PANIC_BUILD_RAT = 20;
+    public static int BASE_BUILD_RAT = 40;
+    public static int PANIC_BUILD_RAT = 30;
     public static int DIRT_CHEAP_RAT = 10;
     public static int MINE_BONUS = 5; //How much to add to max cost per mine
     public static int BONUS_PER_X_CHEESE = 10; //How much bonus per X cheese
@@ -59,7 +58,12 @@ public class Constants {
 
     public static int MAX_RAW_CHEESE = 40;
 
-    public static int RAT_KING_SPAWN_CHEESE = 350;
+    public static final int RAT_KING_MIN_BANK = 1000; //Min cheese
+    public static final int RAT_KING_BUFFER_PER_EXISTING = 800; //Extra buffer per existing king
+    public static final int MINES_TO_SUPPORT_KING = 1; //Mines necessary per king
+    public static final int RAT_KING_MIN_POP_COST = 40; //Minimum cost of rat (measuring population) to evolve
+    public static final byte RAT_KINGS = 2; //amount of max supported rat kings
+    public static int SPAWN_NEWKING = 1000; //Round num
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;
@@ -70,7 +74,6 @@ public class Constants {
 
     public static int CAT_LURE_DIST = 50;
     public static int MAX_TIME_IN_CAT_STATE = 5;
-    public static int SPAWN_NEWKING = 500; //Round num
 
     public static int MAX_CHEESE_PER_ATTACK = 16; 
 
@@ -84,8 +87,7 @@ public class Constants {
             RAT_SAFETY_THRESHOLD = getInt("bc.tune.ratSafety", RAT_SAFETY_THRESHOLD);
             MINE_DIRT_THRESHHOLD = getInt("bc.tune.mineDirt", MINE_DIRT_THRESHHOLD);
             MAX_RAW_CHEESE = getInt("bc.tune.maxRawCheese", MAX_RAW_CHEESE);
-            RAT_KING_SPAWN_CHEESE = getInt("bc.tune.kingSpawnCheese", RAT_KING_SPAWN_CHEESE);
-            
+
             SCOUT_CAT_LURE = getInt("bc.tune.scoutCatLure", SCOUT_CAT_LURE);
             SCOUT_BORDER_DIST = getInt("bc.tune.scoutBorder", SCOUT_BORDER_DIST);
             SCOUT_TARGET_RESET_TIME = getInt("bc.tune.scoutResetTime", SCOUT_TARGET_RESET_TIME);

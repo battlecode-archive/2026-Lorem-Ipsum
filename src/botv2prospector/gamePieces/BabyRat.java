@@ -645,14 +645,46 @@ public class BabyRat extends GamePiece {
         return e;
     }
 
-    public void attemptRatKing() throws GameActionException{
-        if(rc.getRoundNum() <Constants.SPAWN_NEWKING) return;
-        if(rc.getAllCheese() < Constants.RAT_KING_SPAWN_CHEESE) return;
-        if(rc.canBecomeRatKing()){
+    public void attemptRatKing() throws GameActionException {
+        // 1. Basic Turn/Cooldown Checks
+        if (rc.getRoundNum() < Constants.SPAWN_NEWKING) return;
+        
+        // 2. Count current Kings
+        // Note: This API call might be rc.getTypeCount(UnitType.RAT_KING) depending on version, 
+        // or you might need to track it manually if communication is limited. 
+        // Assuming standard Battlecode sensing/counting:
+
+        // 3. INCOME CHECK (The Mine Ratio)
+        // Rule: We need X mines to support 1 King. 
+        // If we have 1 King, we want 2 Mines before making a 2nd King.
+        // If we have 2 Kings, we want 4 Mines before making a 3rd.
+        // This ensures we have the "Income" to pay the 2 cheese/turn tax.
+        if (mineI < (ratKingI * Constants.MINES_TO_SUPPORT_KING)) {
+            return; 
+        }
+
+        // 4. WEALTH CHECK (The Scaling Buffer)
+        // As we get more Kings, the risk of bankruptcy increases.
+        // We increase the required bank balance for every King we already have.
+        // e.g., 1st extra King needs 1000 cheese. 2nd extra needs 1800 cheese.
+        int safetyBuffer = Constants.RAT_KING_MIN_BANK + (ratKingI * Constants.RAT_KING_BUFFER_PER_EXISTING);
+        if (rc.getAllCheese() < safetyBuffer) {
+            return;
+        }
+
+        // 5. POPULATION CHECK
+        // Don't evolve if our army is small. We lose 7 rats to make a King.
+        // If our cost is low (small army), we can't afford to sacrifice 7 units.
+        if (rc.getCurrentRatCost() < Constants.RAT_KING_MIN_POP_COST) {
+            return;
+        }
+
+        // 6. Execution
+        if (rc.canBecomeRatKing()) {
             rc.becomeRatKing();
+            // Optional: Update global array or communicate that a new King is born
         }
     }
-
     /**
      * Checks if the tile in a given direction is immediately passable.
      * 
