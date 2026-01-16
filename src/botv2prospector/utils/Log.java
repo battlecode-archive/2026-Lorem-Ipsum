@@ -13,7 +13,7 @@ public class Log {
                 return "Unknown";
         }
     }
-    private static String getBotState(int state){
+    public static String getBotState(int state){
         switch(state){
             case Constants.BABY_STATES.CAT:
                 return "Cat";

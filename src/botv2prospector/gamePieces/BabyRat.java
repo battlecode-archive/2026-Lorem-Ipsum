@@ -1,6 +1,7 @@
 package botv2prospector.gamePieces;
 
 
+import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
@@ -271,64 +272,109 @@ public class BabyRat extends GamePiece {
     // NEW: Tracks how many turns we've been blocked
     private int stuckCount = 0;
 
+    // ------------------------------------------------------------------------
+    // BFS VARIABLES (Add these to class level)
+    // ------------------------------------------------------------------------
+    // Static arrays prevent object allocation cost every turn
+    private static int[] bfsQueueX = new int[100];
+    private static int[] bfsQueueY = new int[100];
+    private static int[] bfsQueueDir = new int[100]; // Stores the initial direction taken to get here
+    private static int[] visitedMap; // To track visited tiles efficiently
+    private static int visitedRound = 0; // Optimization to avoid clearing array
+    
+    // BFS Config
+    private static final int BFS_BYTECODE_LIMIT = 2000; // Adjust based on your budget
+    private static final int BFS_DEPTH_LIMIT = 20; // How many tiles to search before giving up
+
+    // ------------------------------------------------------------------------
+    // INIT (Call this once in your run() or constructor)
+    // ------------------------------------------------------------------------
+    private void initPathing() {
+        // Initialize visited map based on map size
+        if (visitedMap == null) {
+            visitedMap = new int[mapWidth * mapHeight];
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // UPDATED MOVE LOGIC
+    // ------------------------------------------------------------------------
     public void moveToTarget(MapLocation target) throws GameActionException {
         if (!rc.isMovementReady()) return;
         
+        // Ensure init is called (creates arrays if null)
+        initPathing();
+
         currentLocation = rc.getLocation();
+
+        // 1. ARRIVAL LOGIC
         if (currentLocation.equals(target)){
             dir = dir.rotateRight();
-            if(dir == Direction.CENTER){
-                dir = Direction.NORTH;
-            }
-            if(rc.canTurn())
-                rc.turn(dir);
+            if(dir == Direction.CENTER) dir = Direction.NORTH;
+            if(rc.canTurn()) rc.turn(dir);
+            return;
         }
 
-        // FIX #1: RESET IF TARGET CHANGED
-        // If we have a new target, the old bug logic is invalid. 
-        // Reset to try greedy pathing first.
+        // 2. TARGET RESET LOGIC
+        // If target changes, we must reset all navigation states
         if (bugTarget == null || !bugTarget.equals(target)) {
             bugging = false;
             bugTarget = target;
             stuckCount = 0;
+            bestBugDist = Integer.MAX_VALUE;
         }
 
         Direction toTarget = currentLocation.directionTo(target);
         int currDist = currentLocation.distanceSquaredTo(target);
 
         // =======================
-        // DIRECT MODE
+        // NON-BUGGING STATE
         // =======================
         if (!bugging) {
+            // STEP A: Try Local BFS
+            // We ONLY run BFS if we are not currently bugging.
+            // This prevents BFS from overriding the wall-following logic.
+            Direction bfsMove = getLocalBFSOneStep(target);
+            if (bfsMove != null) {
+                if (moveOrDig(bfsMove)) {
+                    stuckCount = 0;
+                    return;
+                }
+            }
+
+            // STEP B: Try Direct Greedy (if BFS failed or too expensive)
             if (tryMoveExact(toTarget)) {
-                stuckCount = 0; // We moved, reset stuck
+                stuckCount = 0;
                 return;
             }
 
-            // Enter bug mode
+            // STEP C: Activate Bug Mode
             bugging = true;
             bugStartLoc = currentLocation;
             bestBugDist = currDist;
-            bugClockwise = rng.nextBoolean(); // Randomize to help prevent clumping
-
-            dir = toTarget;
-            bugWallDir = bugClockwise
-                    ? toTarget.rotateLeft()
-                    : toTarget.rotateRight();
-
+            
+            // Pick a random rotation to avoid team clumping, but stick to it
+            bugClockwise = rng.nextBoolean(); 
+            
+            if(toTarget != Direction.CENTER) dir = toTarget;
+            
+            // Initial wall reference
+            bugWallDir = bugClockwise ? toTarget.rotateLeft() : toTarget.rotateRight();
             bugStartWallDir = bugWallDir;
             bugLoopCooldown = 3; 
         }
 
         // =======================
-        // BUG MODE — OPTIMISTIC EXIT
+        // BUGGING STATE
         // =======================
+        // 1. Check for Loop / Optimistic Reset
         if (bugLoopCooldown > 0) {
             bugLoopCooldown--;
         } else if (currentLocation.equals(bugStartLoc) && bugWallDir == bugStartWallDir) {
-            // Completed full loop → flip side
+            // We looped around the entire obstacle and are back at start.
+            // Flip direction to try the other way.
             bugClockwise = !bugClockwise;
-            bestBugDist = currentLocation.distanceSquaredTo(target);
+            bestBugDist = currentLocation.distanceSquaredTo(target); // Reset progress
             bugStartLoc = currentLocation;
             bugStartWallDir = bugWallDir;
             bugLoopCooldown = 3;
@@ -337,24 +383,24 @@ public class BabyRat extends GamePiece {
         Direction greedy = currentLocation.directionTo(target);
         int greedyDist = currentLocation.add(greedy).distanceSquaredTo(target);
 
-        // Allow regression ONLY while wall-following
-        if (canEnter(greedy) && greedyDist <= bestBugDist) {
+        // 2. Try to "Break Out" of Bug Mode
+        // FIX: Use STRICT inequality (<) instead of (<=). 
+        // This prevents sliding along the "equidistant" arc of a curved wall and re-entering.
+        if (canEnter(greedy) && greedyDist < bestBugDist) {
             moveOrDig(greedy);
-            bugging = false;
-            stuckCount = 0; // We moved, reset stuck
+            bugging = false; // Successfully escaped!
+            stuckCount = 0;
             return;
         }
 
-        // =======================
-        // WALL FOLLOW
-        // =======================
+        // 3. Wall Follow
         boolean moved = followWall(target);
 
-        // FIX #2: HANDLE STUCK BOTS
+        // 4. Handle Getting Stuck
         if (!moved) {
             stuckCount++;
-            // If we haven't moved for > 2 turns, give up on this bug path.
-            // This allows the bot to re-evaluate or try the other rotation next turn.
+            // If completely stuck for > 2 turns, reset to allow BFS/Greedy to re-evaluate
+            // or to pick a new random rotation.
             if (stuckCount > 2) {
                 bugging = false;
                 stuckCount = 0;
@@ -362,6 +408,124 @@ public class BabyRat extends GamePiece {
         } else {
             stuckCount = 0;
         }
+    }
+
+    // ------------------------------------------------------------------------
+    // BFS IMPLEMENTATION
+    // ------------------------------------------------------------------------
+    /**
+     * Returns the Direction of the first step towards the target.
+     * Returns null if target is unreachable within BFS_DEPTH_LIMIT.
+     */
+    private Direction getLocalBFSOneStep(MapLocation target) throws GameActionException {
+        // Increment round counter to "clear" visited array without looping through it
+        visitedRound = rc.getRoundNum(); 
+        
+        int head = 0;
+        int tail = 0;
+
+        // Push Start
+        bfsQueueX[tail] = currentLocation.x;
+        bfsQueueY[tail] = currentLocation.y;
+        bfsQueueDir[tail] = -1; // -1 indicates start node
+        tail++;
+
+        // Mark start as visited
+        int startIdx = Utils.idx(currentLocation.x, currentLocation.y, mapHeight);
+        visitedMap[startIdx] = visitedRound;
+
+        // Directions including diagonals if your game supports it (assuming standard 8 directions)
+        Direction[] dirs = Direction.allDirections(); 
+
+        while (head < tail) {
+            // Bytecode check
+            if (Clock.getBytecodesLeft() < BFS_BYTECODE_LIMIT || head >= BFS_DEPTH_LIMIT) {
+                return null; // Search incomplete/too expensive
+            }
+
+            int cx = bfsQueueX[head];
+            int cy = bfsQueueY[head];
+            int firstDirOrdinal = bfsQueueDir[head];
+            head++;
+
+            // Check neighbors
+            for (int i = 0; i < dirs.length; i++) {
+                Direction d = dirs[i];
+                if (d == Direction.CENTER) continue;
+
+                int nx = cx + d.dx;
+                int ny = cy + d.dy;
+
+                // Bounds check
+                if (!Utils.inBounds(nx, ny, mapHeight, mapWidth)) continue;
+
+                int nIdx = Utils.idx(nx, ny, mapHeight);
+
+                // Visited check (O(1) using round number)
+                if (visitedMap[nIdx] == visitedRound) continue;
+
+                // ------------------------------------------------------------
+                // TILE STATE CHECKS
+                // ------------------------------------------------------------
+                byte state = tileState[nIdx];
+                
+                boolean isPassable = false;
+
+                if (state == Constants.tileStates.PASSABLE) {
+                    // Check dynamic obstacles (units)
+                    // Note: rc.canMove checks unit collisions
+                    MapLocation loc = new MapLocation(nx, ny);
+                    if (rc.canMove(d) || !currentLocation.isAdjacentTo(loc)) {
+                        // If we are not adjacent, we assume we can move there eventually
+                        // (ignoring units for path calculation 2 steps away)
+                        isPassable = true;
+                    } else if (rc.canMove(d)) {
+                         isPassable = true;
+                    }
+                } 
+                else if (state == Constants.tileStates.DIRT) {
+                    if (canBreakDirt) {
+                        // Treat dirt as passable but expensive? 
+                        // For simple BFS, just treat as passable.
+                        isPassable = true;
+                    }
+                }
+                
+                // If it is a WALL or UNKNOWN (safer to avoid), skip
+                if (!isPassable) continue;
+
+                // ------------------------------------------------------------
+                // LOGIC
+                // ------------------------------------------------------------
+                
+                // Determine the "Root Direction" (the first move we make)
+                // If firstDirOrdinal is -1, we are at start, so this direction 'd' is the first move.
+                int newRootDir = (firstDirOrdinal == -1) ? d.ordinal() : firstDirOrdinal;
+
+                // Check if target reached
+                if (nx == target.x && ny == target.y) {
+                    // Reached target! Return the direction that started this path.
+                    return Direction.values()[newRootDir];
+                }
+
+                // Add to queue
+                visitedMap[nIdx] = visitedRound;
+                bfsQueueX[tail] = nx;
+                bfsQueueY[tail] = ny;
+                bfsQueueDir[tail] = newRootDir;
+                tail++;
+            }
+        }
+        
+        return null; // Target not found in local radius
+    }
+
+    // Helper wrapper for your existing tryMoveExact logic
+    private boolean tryMoveExact(Direction d) throws GameActionException {
+        if(canEnter(d)) {
+            return moveOrDig(d);
+        }
+        return false;
     }
 
     // Changed return type to boolean to indicate if we successfully moved/dug
@@ -403,7 +567,8 @@ public class BabyRat extends GamePiece {
                 );
 
                 // Face movement direction
-                dir = d;
+                if(d != Direction.CENTER)
+                    dir = d;
 
                 // Maintain wall reference
                 bugWallDir = bugClockwise
@@ -455,16 +620,10 @@ public class BabyRat extends GamePiece {
         // Otherwise move
         rc.move(d);
         currentLocation = next;
-        dir = d;
+        if(d != Direction.CENTER)
+            dir = d;
         return true;
     }
-
-
-    private boolean tryMoveExact(Direction d) throws GameActionException {
-        if (!canEnter(d)) return false;
-        return moveOrDig(d);
-    }
-
 
     public MapLocation nearestKing(){
         int nearestD = -1;

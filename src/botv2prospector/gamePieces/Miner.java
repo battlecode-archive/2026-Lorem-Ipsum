@@ -62,9 +62,9 @@ public class Miner extends BabyRat {
             Log.stateChange(1, rSTATE);
         }
         for (MapInfo mapInfo : mapInfos) {
-            if (rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0) {
+            MapLocation theLoc = mapInfo.getMapLocation();
+            if (rawCheese < Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0 && canGoStraight(currentLocation, theLoc, canBreakDirt)) {
                 // collect cheese
-                MapLocation theLoc = mapInfo.getMapLocation();
                 int a = theLoc.distanceSquaredTo(currentLocation);
                 if (cheeseDistSq == -1 || a < cheeseDistSq) {
                     cheeseTarget = theLoc;
@@ -75,13 +75,16 @@ public class Miner extends BabyRat {
             }
             if (mapInfo.hasCheeseMine()) {
                 // CHEESE MINE!!!!!!!!!!!!!!!!!!
-                MapLocation theLoc = mapInfo.getMapLocation();
                 boolean exists = false;
-                for (int i = 0; i < mineI; i++) {
-                    if (mines[i].equals(theLoc)) {
-                        exists = true;
-                        break;
+                if(mineI != 10){
+                    for (int i = 0; i < mineI; i++) {
+                        if (mines[i].equals(theLoc)) {
+                            exists = true;
+                            break;
+                        }
                     }
+                }else{
+                    exists = false;
                 }
                 if (!exists) {
                     if (reportI < Constants.MAX_REPORTS) {
@@ -273,6 +276,8 @@ public class Miner extends BabyRat {
         }
         if (rc.canTurn() && dir != Direction.CENTER)
             rc.turn(dir);
+
+        rc.setIndicatorString(Log.getBotState(rSTATE));
     }
 
 }

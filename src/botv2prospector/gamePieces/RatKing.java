@@ -223,61 +223,38 @@ public class RatKing extends GamePiece {
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
 
-       // 1. Calculate Gross Income (The true power of your economy)
-// Formula: (Change in Bank) + (Money we spent last turn)
-int currentCheese = rc.getAllCheese();
-int grossIncome = (currentCheese - lastTurnCheese) + cheeseSpentLastTurn;
+        // 1. Gather Inputs
+        int currentRatCost = rc.getCurrentRatCost();
+        int currentCheese = rc.getAllCheese();
+        int numKnownMines = mineI + 1; // Ensure mineI is tracked in your code
 
-// 2. Update Average Income (Exponential Moving Average)
-// The 0.1 factor effectively creates an average over the last ~10 turns.
-if (rc.getRoundNum() <= 1) {
-    avgIncome = grossIncome; // Initialize
-} else {
-    avgIncome = (avgIncome * 0.9) + (grossIncome * 0.1);
-}
+        // 2. Calculate Population Cap
+        int baseCap = 20; 
 
-// Reset expense tracker for the current turn
-cheeseSpentLastTurn = 0; 
+        // MINE BONUS: +5 Cost (approx 2 rats) per known mine.
+        int mineBonus = numKnownMines * 5;
 
-// 3. Define Thresholds
-int currentRatCost = rc.getCurrentRatCost();
-int criticalCost = 20; // ~0-7 Rats (Danger Zone)
-int baseGoalCost = 50; // ~16 Rats (Base Goal)
+        // WEALTH BONUS: Only kick in if we have PROFIT (Cheese > 2500).
+        // For every 200 cheese above 2500, we add +10 cost.
+        // At start (2500 cheese), this is 0.
+        int excessCheese = Math.max(0, currentCheese - 2500);
+        int wealthBonus = (excessCheese / 200) * 10;
 
-// 4. Decision Logic
-boolean shouldBuild = false;
-int safetyBuffer = Constants.RAT_SAFETY_THRESHOLD; // e.g. 500
+        int maxAllowedCost = baseCap + mineBonus + wealthBonus;
 
-if (currentRatCost <= criticalCost) {
-    // [SURVIVAL] We are dying. Ignore safety, build immediately.
-    safetyBuffer = 0;
-    shouldBuild = true;
-} else if (currentRatCost < baseGoalCost) {
-    // [BASE] We are building up to our 16 rat army. Build normally.
-    shouldBuild = true;
-} else {
-    // [EXPANSION] We have >16 rats. 
-    // Only build if our AVERAGE income supports constant production.
-    // 20 income is roughly enough to sustain continuous rat production.
-    if (avgIncome > 20) {
-        shouldBuild = true;
-    }
-}
+        // 3. Safety Buffer Logic
+        // Standard: Keep 500 cheese.
+        // Panic: If we drop below Cost 20 (<7 rats), spend everything (Buffer 0).
+        int safetyBuffer = (currentRatCost <= 20) ? 0 : 1000;
 
-// 5. Execute Build
-if (shouldBuild) {
-    // Check if we can afford it (Cost + Safety Buffer)
-    if (currentCheese >= currentRatCost + safetyBuffer) {
-        // Attempt to spawn
-        if (trySpawnRat(rc, currentLoc, nearbyBots)) {
-            // Track the expense so next turn's income calculation is accurate
-            cheeseSpentLastTurn += currentRatCost; 
+        // 4. Decision Logic
+        boolean underCap = (currentRatCost <= maxAllowedCost);
+        boolean canAfford = (currentCheese >= currentRatCost + safetyBuffer);
+        boolean isDirtCheap = (currentRatCost <= 10 && currentCheese >= 10); // Survival failsafe
+
+        if ((underCap && canAfford) || isDirtCheap) {
+            trySpawnRat(rc, currentLoc, nearbyBots);
         }
-    }
-}
-
-// 6. Update Tracker (CRITICAL: Must be at end of turn logic)
-lastTurnCheese = rc.getAllCheese();
 
         Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
         for (Message message : messages) {
@@ -334,11 +311,11 @@ lastTurnCheese = rc.getAllCheese();
             }
         }
 
-        /*if(targLoc != null){
+        if(targLoc != null){
             Direction d = rc.getLocation().directionTo(targLoc);
             if(rc.canMove(d)){
                 rc.move(d);
             }
-        }*/
+        }
     }
 }
