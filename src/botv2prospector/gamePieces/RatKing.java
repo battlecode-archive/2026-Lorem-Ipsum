@@ -197,9 +197,9 @@ public class RatKing extends GamePiece {
                                 .distanceSquaredTo(rc.getLocation())) {
                     target = r;
                 }
-                /*if(r.type == UnitType.BABY_RAT){
+                if(r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true)){
                     trySpawnRat(rc, currentLoc, nearbyBots);
-                }*/
+                }
             }
 
             MapLocation place = Utils.closestCell5x5(rc.getLocation(), target.location);
@@ -311,11 +311,11 @@ public class RatKing extends GamePiece {
             }
         }
 
-        if(targLoc != null){
+        /*if(targLoc != null){
             Direction d = rc.getLocation().directionTo(targLoc);
             if(rc.canMove(d)){
                 rc.move(d);
             }
-        }
+        }*/
     }
 }
