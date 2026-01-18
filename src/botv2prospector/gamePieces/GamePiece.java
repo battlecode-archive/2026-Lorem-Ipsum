@@ -318,15 +318,41 @@ public class GamePiece {
 
     public void setTarget() {
         if (mineI != 0) {
-            int dsq = -1;
+            // "X distance" squared. 
+            // e.g., 100 = 10 tiles radius. Adjust this value as needed.
+            MapLocation randomNearby = null;
+            MapLocation absoluteClosest = null;
+            
+            int nearbyCount = 0;
+            int closestDist = Integer.MAX_VALUE;
+
+            // Single pass to find both the random nearby mine and the absolute closest (for fallback)
             for (int i = 0; i < mineI; i++) {
-                int newDsq = currentLocation.distanceSquaredTo(mines[i]);
-                if (dsq == -1 || newDsq < dsq) {
-                    targLoc = mines[i];
-                    dsq = newDsq;
+                int d = currentLocation.distanceSquaredTo(mines[i]);
+                
+                // 1. Logic to track the absolute closest mine (Fallback)
+                if (d < closestDist) {
+                    closestDist = d;
+                    absoluteClosest = mines[i];
+                }
+
+                // 2. Logic to pick a random mine within X distance (Primary Goal)
+                if (d <= Constants.MINE_RADIUS) {
+                    nearbyCount++;
+                    // Reservoir Sampling:
+                    // Keep this item with probability 1/n (where n is items found so far)
+                    // This results in a perfectly uniform random selection.
+                    if (rng.nextInt(nearbyCount) == 0) {
+                        randomNearby = mines[i];
+                    }
                 }
             }
+
+            // Prefer the random nearby mine. If none exist within X, go to the closest one.
+            targLoc = (randomNearby != null) ? randomNearby : absoluteClosest;
+            
         } else {
+            // Standard scouting logic if no mines are known
             int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
 
             switch (side) {
@@ -353,4 +379,5 @@ public class GamePiece {
             }
         }
     }
+    
 }

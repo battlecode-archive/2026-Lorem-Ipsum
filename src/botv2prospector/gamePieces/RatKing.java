@@ -154,12 +154,12 @@ public class RatKing extends GamePiece {
                 }
             }
             MapLocation currentLoc = rc.getLocation();
-            /*if(target.getType() != UnitType.CAT && canGoStraight(currentLoc,target.location,true)){
+            if(target.getType() != UnitType.CAT && canGoStraight(currentLoc,target.location,true)){
                 ReportInfo squeekReport = new ReportInfo();
                 squeekReport.loc = target.location;
                 squeekReport.type = 3;
                 rc.squeak(squeekReport.encode());
-            }*/
+            }
 
             if (rc.canAttack(target.location)) {
                 rc.attack(target.location);
@@ -197,14 +197,14 @@ public class RatKing extends GamePiece {
                                 .distanceSquaredTo(rc.getLocation())) {
                     target = r;
                 }
-                if(r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true)){
+                if(r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true) && rc.getCurrentRatCost() <= Constants.PANIC_BUILD_RAT){
                     trySpawnRat(rc, currentLoc, nearbyBots);
                 }
             }
 
             MapLocation place = Utils.closestCell5x5(rc.getLocation(), target.location);
 
-            if (place != null) {
+            if (place != null && canGoStraight(target.location, currentLoc, true)) {
                 if ((target.type == UnitType.CAT ? rc.canPlaceCatTrap(place) : rc.canPlaceRatTrap(place))) {
                     if (target.type == UnitType.CAT) {
                         rc.placeCatTrap(place);
@@ -291,17 +291,29 @@ public class RatKing extends GamePiece {
                         Log.warn("This is very wierd... recieved report that doesn't exist?");
                 }
                 if (!recievedAlready) {
-                    writeArray(Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + reportI * Constants.REPORT_BIT_SIZE,
-                            Constants.REPORT_BIT_SIZE, stuff);
-                    Log.info("RECIEVE & STORED REPORT");
-                    recievedReports[j] = daReport;
-                    reportI += 1;
-                } else {
-                    if (daReport.type == 3) {
-                        writeArray(Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + j * Constants.REPORT_BIT_SIZE,
-                                Constants.REPORT_BIT_SIZE, stuff);
-                    } else {
-                        Log.info("RECIEVED REPORT, DUPLICATE");
+                    // FIND A FREE SLOT
+                    // We cannot trust local 'reportI'. We must find the next 0 in the shared array
+                    // starting after the RatKing reserved area.
+                    
+                    int writeIndex = -1;
+                    int maxReports = 50; // Or however many fit
+                    
+                    for(int k=0; k<maxReports; k++) {
+                    int offset = Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + k * Constants.REPORT_BIT_SIZE;
+                    // Check if this slot is empty (0)
+                    int existing = readArray(offset, Constants.REPORT_BIT_SIZE);
+                    if(existing == 0) {
+                        writeIndex = k;
+                        break;
+                    }
+                    }
+                    
+                    if (writeIndex != -1) {
+                        writeArray(Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + writeIndex * Constants.REPORT_BIT_SIZE,
+                                    Constants.REPORT_BIT_SIZE, stuff);
+                        // Update local cache
+                        recievedReports[reportI] = daReport; // Keep local cache for 'recievedAlready' checks
+                        reportI++;
                     }
                 }
             } else {
@@ -309,13 +321,13 @@ public class RatKing extends GamePiece {
             }
         }
 
-        /*if(targLoc != null){
+        if(targLoc != null){
             if(rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST){
                 Direction d = rc.getLocation().directionTo(targLoc);
                 if(rc.canMove(d)){
                     rc.move(d);
                 }
             }
-        }*/
+        }
     }
 }
