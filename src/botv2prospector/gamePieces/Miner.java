@@ -205,7 +205,7 @@ public class Miner extends BabyRat {
                 rSTATE = Constants.BABY_STATES.SCOUT;
                 Log.stateChange(0, rSTATE);
             }else if (nearestEnemyInfo != null) {
-                MapLocation catLoc = nearestEnemyInfo.location;
+                MapLocation catLoc = Utils.closestCell2x2(nearestEnemyInfo.location, currentLocation);
                 Direction catFacingDir = nearestEnemyInfo.direction; // Where cat is looking
                 Direction dirFromCatToMe = catLoc.directionTo(currentLocation); // Where we are relative to cat
 

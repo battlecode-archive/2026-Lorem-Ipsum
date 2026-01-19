@@ -520,56 +520,6 @@ public class BabyRat extends GamePiece {
         return false;
     }
 
-    /**
-     * Attempts to move in moveDir. 
-     * Decides whether to Strafe (keep facing) or Turn (scout/avoid blind spots).
-     */
-    private boolean smartMove(Direction moveDir) throws GameActionException {
-        // A. BLIND SPOT CHECK
-        // If we are moving backwards relative to facing, we are moonwalking into the unknown.
-        // It is safer to turn around first.
-        if (dir == moveDir.opposite() || dir == moveDir.opposite().rotateLeft() || dir == moveDir.opposite().rotateRight()) {
-            if (rc.canTurn(moveDir)) {
-                rc.turn(moveDir);
-                dir = moveDir;
-                return true;
-            }
-        }
-
-        // B. SCOUTING JITTER (The "Oscillation")
-        // If we are moving roughly forward, check if we should tweak our facing
-        // to gather more map data (Strafe-Scouting).
-        Direction idealScoutDir = getScoutingDirection(moveDir);
-        
-        // Only adjust facing if:
-        // 1. The ideal scout direction is different from current facing
-        // 2. The ideal scout direction still allows us to see where we are moving (is adjacent to moveDir)
-        // 3. We are not in a critical rush (optional heuristic)
-        if (dir != idealScoutDir && rc.canTurn(idealScoutDir)) {
-            // Ensure strictly that we don't turn away from our movement path just to scout
-            // (Only turn left/right of movement, never backwards)
-            if (idealScoutDir == moveDir || idealScoutDir == moveDir.rotateLeft() || idealScoutDir == moveDir.rotateRight()) {
-                
-                // EXECUTE TURN
-                // NOTE: This consumes the turn's cooldown (10). 
-                // We will move in the *next* turn. This creates the "move a bit, turn, move a bit" behavior.
-                rc.turn(idealScoutDir);
-                dir = idealScoutDir;
-                return true;
-            }
-        }
-
-        // C. EXECUTE MOVE (Strafe)
-        // If we didn't need to turn for safety or scouting, just move!
-        if (rc.canMove(moveDir)) {
-            rc.move(moveDir);
-            currentLocation = rc.getLocation(); // Update internal location
-            // Do NOT update 'dir' here. We keep our previous facing to strafe.
-            return true;
-        }
-
-        return false;
-    }
 
     /**
      * Returns a "Target Facing Direction" based on the round number.

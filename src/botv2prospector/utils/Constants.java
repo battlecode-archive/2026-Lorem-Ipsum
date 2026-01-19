@@ -42,7 +42,7 @@ public class Constants {
     public static final byte REPORT_BIT_SIZE = 18;
     public  static final byte RAT_KING_BIT_SIZE = 12;
     public static final boolean LOG_STATE_CHANGE = false;
-    public static final boolean LOG_WARN = true;
+    public static final boolean LOG_WARN = false;
     public static final boolean LOG_INFO = false;
 
     //////////////////// TUNE BELOW ///////////////////////////
@@ -100,11 +100,11 @@ public class Constants {
             MAX_CHEESE_PER_ATTACK = getInt("bc.tune.maxCheeseAttack", MAX_CHEESE_PER_ATTACK);
 
             // Optional: Print to console so you can verify in match logs that it worked
-            System.out.println("Tuner Loaded.");
+            //System.out.println("Tuner Loaded.");
             
         } catch (Exception e) {
-            System.out.println("Tuner failed to load. Using defaults.");
-            e.printStackTrace();
+            //System.out.println("Tuner failed to load. Using defaults.");
+            //e.printStackTrace();
         }
     }
 
