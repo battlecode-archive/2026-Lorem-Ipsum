@@ -317,7 +317,6 @@ public class BabyRat extends GamePiece {
 
         // 1. ARRIVAL LOGIC
         if (currentLocation.equals(target)){
-            // Face Center or specific logic when arrived
             Direction toCenter = currentLocation.directionTo(new MapLocation(mapWidth/2, mapHeight/2));
             if(dir != toCenter && rc.canTurn(toCenter)) rc.turn(toCenter);
             return;
@@ -353,13 +352,26 @@ public class BabyRat extends GamePiece {
                 return;
             }
 
-            // STEP C: Activate Bug Mode
+            // --- FIX START: UNIT COLLISION HANDLING ---
+            // If we are blocked by a UNIT, do not start bugging yet.
+            // Treating friends as walls creates infinite loops.
+            if (isBlockedByUnit(toTarget)) {
+                // Optional: Random jitter to let others pass or slide around
+                if (rng.nextInt(100) < 20) { 
+                     tryMoveRandom();
+                }
+                // Face the target, but return to wait for the path to clear
+                if (rc.canTurn(toTarget)) rc.turn(toTarget);
+                return; 
+            }
+            // --- FIX END ---
+
+            // STEP C: Activate Bug Mode (Only if blocked by Wall/Dirt)
             bugging = true;
             bugStartLoc = currentLocation;
             bestBugDist = currDist;
             bugClockwise = rng.nextBoolean(); 
             
-            // Turn to face the obstacle we just hit to update map data
             if (rc.canTurn(toTarget)) rc.turn(toTarget); 
             
             bugWallDir = bugClockwise ? toTarget.rotateLeft() : toTarget.rotateRight();
@@ -396,10 +408,16 @@ public class BabyRat extends GamePiece {
 
         if (!moved) {
             stuckCount++;
+            // --- FIX START: DISPERSE PILE UPS ---
             if (stuckCount > 2) {
+                // If we are stuck multiple turns, we are likely in a unit-clump.
+                // Move randomly to break the knot.
+                tryMoveRandom();
+                
                 bugging = false;
                 stuckCount = 0;
             }
+            // --- FIX END ---
         } else {
             stuckCount = 0;
         }
@@ -628,6 +646,45 @@ public class BabyRat extends GamePiece {
             return rc.canRemoveDirt(next) && rc.isMovementReady();
         }
         return rc.canMove(d);
+    }
+    // ------------------------------------------------------------------------
+    // ANTI-CLUMPING HELPERS
+    // ------------------------------------------------------------------------
+    
+    // Checks if a direction is blocked specifically by a Unit (Friend/Enemy)
+    // rather than a Wall or Dirt.
+    private boolean isBlockedByUnit(Direction d) {
+        MapLocation next = currentLocation.add(d);
+        if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) return false;
+        
+        int idx = Utils.idx(next.x, next.y, mapHeight);
+        
+        // If it's a WALL or DIRT, it's a hard obstacle, not a unit
+        if (tileState[idx] == Constants.tileStates.WALL) return false;
+        if (tileState[idx] == Constants.tileStates.DIRT) return false;
+        
+        // If map says passable, but engine says no move, it's occupied by a unit
+        // (or we are in cooldown, but this assumes we checked isMovementReady)
+        if (!rc.canMove(d)) return true;
+        
+        return false;
+    }
+
+    // Tries to move in any valid random direction to break a deadlock
+    private boolean tryMoveRandom() throws GameActionException {
+        Direction[] dirs = Direction.allDirections();
+        // Shuffle or pick random start
+        int start = rng.nextInt(dirs.length);
+        for (int i = 0; i < dirs.length; i++) {
+            Direction d = dirs[(start + i) % dirs.length];
+            if (d == Direction.CENTER) continue;
+            if (canEnter(d) && rc.canMove(d)) {
+                rc.move(d);
+                currentLocation = rc.getLocation();
+                return true;
+            }
+        }
+        return false;
     }
 
     public MapLocation nearestKing(){

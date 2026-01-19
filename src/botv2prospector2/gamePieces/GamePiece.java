@@ -318,43 +318,59 @@ public class GamePiece {
     }
 
     public void setTarget() {
-        if (mineI != 0) {
-            // "X distance" squared. 
-            // e.g., 100 = 10 tiles radius. Adjust this value as needed.
+        // ADJUSTABLE VARIABLE:
+        // This is the "Curve". 
+        // If set to 10: 
+        //   - 1 known mine  = 10% chance to mine, 90% chance to scout.
+        //   - 5 known mines = 50% chance to mine, 50% chance to scout.
+        //   - 10+ mines     = 100% chance to mine.
+        // You can move this to your Constants file.
+        double MINES_SATURATION_POINT = 3;
+
+        // 1. Calculate the probability to switch to mining mode
+        double chanceToMine = 0.0;
+        if (mineI > 0) {
+            chanceToMine = (double) mineI / MINES_SATURATION_POINT;
+            // Ensure probability doesn't exceed 100%
+            if (chanceToMine > 1.0) chanceToMine = 1.0; 
+        }
+
+        // 2. Decide: Mine or Scout?
+        boolean shouldMine = (rng.nextDouble() < chanceToMine);
+
+        if (isRatKing || shouldMine) {
+            // --- MINING LOGIC (Your original "if" block) ---
             MapLocation randomNearby = null;
             MapLocation absoluteClosest = null;
             
             int nearbyCount = 0;
             int closestDist = Integer.MAX_VALUE;
 
-            // Single pass to find both the random nearby mine and the absolute closest (for fallback)
             for (int i = 0; i < mineI; i++) {
                 int d = currentLocation.distanceSquaredTo(mines[i]);
                 
-                // 1. Logic to track the absolute closest mine (Fallback)
+                // Track closest
                 if (d < closestDist) {
                     closestDist = d;
                     absoluteClosest = mines[i];
                 }
 
-                // 2. Logic to pick a random mine within X distance (Primary Goal)
+                // Reservoir sampling for nearby mines
                 if (d <= Constants.MINE_RADIUS) {
                     nearbyCount++;
-                    // Reservoir Sampling:
-                    // Keep this item with probability 1/n (where n is items found so far)
-                    // This results in a perfectly uniform random selection.
                     if (rng.nextInt(nearbyCount) == 0) {
                         randomNearby = mines[i];
                     }
                 }
             }
 
-            // Prefer the random nearby mine. If none exist within X, go to the closest one.
             targLoc = (randomNearby != null) ? randomNearby : absoluteClosest;
-            
+
         } else {
-            // Standard scouting logic if no mines are known
-            int side = rng.nextInt(4); // 0=left,1=right,2=bottom,3=top
+            // --- SCOUTING LOGIC (Your original "else" block) ---
+            // This runs if we know 0 mines, OR if we know mines but 
+            // the dice roll decided we should keep scouting.
+            int side = rng.nextInt(4);
 
             switch (side) {
                 case 0: // left
@@ -379,6 +395,5 @@ public class GamePiece {
                     break;
             }
         }
-    }
-    
+    } 
 }

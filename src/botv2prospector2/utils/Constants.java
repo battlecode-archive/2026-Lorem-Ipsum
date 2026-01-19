@@ -65,7 +65,7 @@ public class Constants {
     public static final int RAT_KING_MIN_POP_COST = 0; //Minimum cost of rat (measuring population) to evolve
     public static final byte RAT_KINGS = 2; //amount of max supported rat kings
     public static int SPAWN_NEWKING = 1000; //Round num
-    public static int RAT_KING_MOVE_DIST = 50; //Distance (squared) that a rat king will move to a cheese mine
+    public static int RAT_KING_MOVE_DIST = 100; //Distance (squared) that a rat king will move to a cheese mine
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;

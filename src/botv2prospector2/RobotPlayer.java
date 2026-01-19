@@ -45,8 +45,6 @@ public class RobotPlayer {
             } catch (Exception e) {
                 System.out.println("Exception");
                 e.printStackTrace();
-                rc.resign();
-
             } finally {
                 Clock.yield();
             }
