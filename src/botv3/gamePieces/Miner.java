@@ -129,7 +129,7 @@ public class Miner extends BabyRat {
         currentLocation = rc.getLocation();
         for (RobotInfo bot : nearbyBots) {
             int dist = currentLocation.distanceSquaredTo(bot.location);
-            if (bot.type == UnitType.CAT) {
+            if (bot.type == UnitType.CAT && canGoStraight(currentLocation, bot.location, canBreakDirt)) {
                 if (dist <= nearestEnemyDist) {
                     rSTATE = Constants.BABY_STATES.CAT;
                     Log.stateChange(2, rSTATE);
@@ -298,6 +298,15 @@ public class Miner extends BabyRat {
             rc.turn(dir);
 
         rc.setIndicatorString(Log.getBotState(rSTATE) + ". Nearest King at: " + dearestKing + " known mines: " + Integer.toString(mineI) + " reports: " + reportI);
+        if(rSTATE == Constants.BABY_STATES.ATTAK ||rSTATE == Constants.BABY_STATES.CAT){
+            rc.setIndicatorLine(currentLocation, nearestEnemyInfo.location, 255,0, 0);
+        }else if(rSTATE == Constants.BABY_STATES.MINE){
+            rc.setIndicatorLine(currentLocation, cheeseTarget, 255,255, 0);
+        }else if(rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.REPORT ){
+            rc.setIndicatorLine(currentLocation, dearestKing, 0,255, 0);
+        }else {
+            rc.setIndicatorLine(currentLocation, targLoc, 0,0, 255);
+        }
     }
 
 }

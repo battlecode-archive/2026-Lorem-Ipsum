@@ -317,7 +317,6 @@ public class BabyRat extends GamePiece {
 
         // 1. ARRIVAL LOGIC
         if (currentLocation.equals(target)){
-            // Face Center or specific logic when arrived
             Direction toCenter = currentLocation.directionTo(new MapLocation(mapWidth/2, mapHeight/2));
             if(dir != toCenter && rc.canTurn(toCenter)) rc.turn(toCenter);
             return;
@@ -338,7 +337,7 @@ public class BabyRat extends GamePiece {
         // NON-BUGGING STATE
         // =======================
         if (!bugging) {
-            // STEP A: Local BFS
+            // STEP A: Local BFS (Keep as is)
             Direction bfsMove = getLocalBFSOneStep(target);
             if (bfsMove != null) {
                 if (moveOrDig(bfsMove)) {
@@ -347,10 +346,22 @@ public class BabyRat extends GamePiece {
                 }
             }
 
-            // STEP B: Greedy
-            if (canEnter(toTarget) && moveOrDig(toTarget)) {
-                stuckCount = 0;
-                return;
+            // STEP B: Greedy with Diagonals
+            // FIX: Instead of checking only 'toTarget', check toTarget AND its immediate diagonals.
+            // If the direct path is blocked, the adjacent diagonals often still reduce distance.
+            Direction[] tryDirs = { toTarget, toTarget.rotateLeft(), toTarget.rotateRight() };
+            
+            for (Direction d : tryDirs) {
+                // Check if we can enter AND if this move actually makes us closer to target
+                if (canEnter(d)) {
+                    int newDist = currentLocation.add(d).distanceSquaredTo(target);
+                    if (newDist < currDist) {
+                        if (moveOrDig(d)) {
+                            stuckCount = 0;
+                            return;
+                        }
+                    }
+                }
             }
 
             // STEP C: Activate Bug Mode
@@ -359,7 +370,6 @@ public class BabyRat extends GamePiece {
             bestBugDist = currDist;
             bugClockwise = rng.nextBoolean(); 
             
-            // Turn to face the obstacle we just hit to update map data
             if (rc.canTurn(toTarget)) rc.turn(toTarget); 
             
             bugWallDir = bugClockwise ? toTarget.rotateLeft() : toTarget.rotateRight();
@@ -381,14 +391,22 @@ public class BabyRat extends GamePiece {
         }
 
         Direction greedy = currentLocation.directionTo(target);
-        int greedyDist = currentLocation.add(greedy).distanceSquaredTo(target);
 
-        // Try to break out
-        if (canEnter(greedy) && greedyDist < bestBugDist) {
-            moveOrDig(greedy);
-            bugging = false; 
-            stuckCount = 0;
-            return;
+        // Try to break out (FIX: Added diagonal checks here too)
+        // If we find ANY opening closer than our bestBugDist, take it and stop bugging.
+        Direction[] breakoutDirs = { greedy, greedy.rotateLeft(), greedy.rotateRight() };
+        
+        for (Direction d : breakoutDirs) {
+            if (canEnter(d)) {
+                int dist = currentLocation.add(d).distanceSquaredTo(target);
+                if (dist < bestBugDist) {
+                    if (moveOrDig(d)) {
+                        bugging = false; 
+                        stuckCount = 0;
+                        return;
+                    }
+                }
+            }
         }
 
         // Follow Wall
@@ -404,7 +422,6 @@ public class BabyRat extends GamePiece {
             stuckCount = 0;
         }
     }
-
     // ------------------------------------------------------------------------
     // SMART MOVEMENT & STRAFING
     // ------------------------------------------------------------------------
@@ -480,29 +497,45 @@ public class BabyRat extends GamePiece {
     }
 
     // ------------------------------------------------------------------------
-    // REVISED WALL FOLLOWER (Handles "Turn Only" vs "Move")
+    // REVISED WALL FOLLOWER (Prioritizes Hugging/Diagonals)
     // ------------------------------------------------------------------------
     private boolean followWall(MapLocation target) throws GameActionException {
+        // We reorder the scan to check the "Inward" directions first.
+        // This ensures that if a diagonal opens up (like NW), we take it immediately 
+        // instead of going Straight or turning Outward.
+        
         Direction[] scanOrder = bugClockwise
                 ? new Direction[] {
-                    bugWallDir.rotateRight(),
-                    bugWallDir.rotateRight().rotateRight(),
-                    bugWallDir,
+                    // CLOCKWISE (Wall on Left):
+                    // 1. Check Left (Wrap around corner)
                     bugWallDir.rotateLeft(),
-                    bugWallDir.rotateLeft().rotateLeft(),
-                    bugWallDir.rotateLeft().rotateLeft().rotateLeft(),
+                    // 2. Check Straight-Left (The Diagonal Cut - e.g., NW)
+                    bugWallDir,
+                    // 3. Check Straight (Continue along wall)
+                    bugWallDir.rotateRight(),
+                    // 4. Check Straight-Right (Turn outward)
+                    bugWallDir.rotateRight().rotateRight(),
+                    // Remaining...
                     bugWallDir.rotateRight().rotateRight().rotateRight(),
-                    bugWallDir.rotateRight().rotateRight().rotateRight().rotateRight()
+                    bugWallDir.rotateRight().rotateRight().rotateRight().rotateRight(),
+                    bugWallDir.rotateLeft().rotateLeft().rotateLeft(), // Behind
+                    bugWallDir.rotateLeft().rotateLeft()               // Behind
                 }
                 : new Direction[] {
-                    bugWallDir.rotateLeft(),
-                    bugWallDir.rotateLeft().rotateLeft(),
-                    bugWallDir,
+                    // COUNTER-CLOCKWISE (Wall on Right):
+                    // 1. Check Right (Wrap around corner)
                     bugWallDir.rotateRight(),
-                    bugWallDir.rotateRight().rotateRight(),
-                    bugWallDir.rotateRight().rotateRight().rotateRight(),
+                    // 2. Check Straight-Right (The Diagonal Cut - e.g., NE)
+                    bugWallDir,
+                    // 3. Check Straight
+                    bugWallDir.rotateLeft(),
+                    // 4. Check Straight-Left (Turn outward)
+                    bugWallDir.rotateLeft().rotateLeft(),
+                    // Remaining...
                     bugWallDir.rotateLeft().rotateLeft().rotateLeft(),
-                    bugWallDir.rotateLeft().rotateLeft().rotateLeft().rotateLeft()
+                    bugWallDir.rotateLeft().rotateLeft().rotateLeft().rotateLeft(),
+                    bugWallDir.rotateRight().rotateRight().rotateRight(),
+                    bugWallDir.rotateRight().rotateRight()
                 };
 
         for (Direction d : scanOrder) {
@@ -524,17 +557,15 @@ public class BabyRat extends GamePiece {
                     );
 
                     // Update the wall reference based on the move direction 'd'
+                    // This maintains the "Diagonal Front" reference for the next turn
                     bugWallDir = bugClockwise ? d.rotateLeft() : d.rotateRight();
                 }
-                // If we only turned (because cooldown prevented move), we still return true.
-                // We have "committed" to this direction 'd', and will move there next turn.
                 return true;
             }
         }
         
         return false;
     }
-
 
     /**
      * Returns a "Target Facing Direction" based on the round number.
@@ -700,29 +731,4 @@ public class BabyRat extends GamePiece {
             // Optional: Update global array or communicate that a new King is born
         }
     }
-    /**
-     * Checks if the tile in a given direction is immediately passable.
-     * 
-     * @param loc   Current location of the bot
-     * @param dir   Direction the bot wants to move
-     * @return      true if the tile is free or diggable; false if blocked
-     */
-    public boolean canGoStraight(MapLocation loc, Direction dir) {
-        MapLocation next = loc.add(dir);
-
-        // Out of bounds
-        if (!Utils.inBounds(next.x, next.y, mapHeight, mapWidth)) return false;
-
-        int idx = Utils.idx(next.x, next.y, mapHeight);
-
-        switch(tileState[idx]) {
-            case Constants.tileStates.WALL:
-                return false; // Can't move through a wall
-            case Constants.tileStates.DIRT:
-                return canBreakDirt && rc.canRemoveDirt(next); // Only true if we can break it
-            default:
-                return rc.canMove(dir); // Normal tile, check for robots or other obstacles
-        }
-    }
-
 }
