@@ -408,4 +408,14 @@ public class GamePiece {
             }
         }
     } 
+
+    public int getNumRatKings(){
+        int numRatKings = 0;
+        for(int i = 0; i < Constants.RAT_KINGS; i++){
+            if(ourRatKing[i].alive){
+                numRatKings +=1;
+            }
+        }
+        return numRatKings;
+    }
 }
