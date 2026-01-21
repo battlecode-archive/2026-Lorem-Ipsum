@@ -2,6 +2,8 @@ package botv3.gamePieces;
 
 
 
+import java.util.Map;
+
 import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -147,14 +149,14 @@ public class BabyRat extends GamePiece {
              MapLocation king = ratKingLoc[i];
              
              // Filter out our own kings (ensure we don't throw at allies)
-             boolean isOurs = false;
+             /*boolean isOurs = false;
              for(MapLocation our : ourRatKing) {
                  if (our != null && our.equals(king)) { isOurs = true; break; }
-             }
+             }*/
              
-             if (!isOurs && currentLocation.distanceSquaredTo(king) <= 64) {
+             /*if (!isOurs && currentLocation.distanceSquaredTo(king) <= 64) {
                  return true;
-             }
+             } */
         }
 
         // 3. OBSTACLES (Damage Efficiency)
@@ -663,21 +665,16 @@ public class BabyRat extends GamePiece {
 
     public MapLocation nearestKing(){
         int nearestD = -1;
-        MapLocation e = null;
+        MapLocation e = new MapLocation(0, 0);
         for(int i = 0; i < Constants.RAT_KINGS; i++){
-            int x = ourRatKing[i].x;
-            int y = ourRatKing[i].y;
-            if(x != 0 && y!=0){
-                int dist = currentLocation.distanceSquaredTo(ourRatKing[i]);
+            if(ourRatKing[i].alive){
+                int dist = currentLocation.distanceSquaredTo(ourRatKing[i].loc);
                 if(nearestD == -1 || dist < nearestD){
-                    e = ourRatKing[i];
+                    e = ourRatKing[i].loc;
                     nearestD = dist;
                 }
-            }else{
-                break;
             }
         }
-
         return e;
     }
 
@@ -691,12 +688,8 @@ public class BabyRat extends GamePiece {
         // Assuming standard Battlecode sensing/counting:
         int numRatKings = 0;
         for(int i = 0; i < Constants.RAT_KINGS; i++){
-            if(ourRatKing[i] != null){
-                int x = ourRatKing[i].x;
-                int y = ourRatKing[i].y;
-                if(x != 0 && y!=0){
-                    numRatKings +=1;
-                }
+            if(ourRatKing[i].alive){
+                numRatKings +=1;
             }
         }
 

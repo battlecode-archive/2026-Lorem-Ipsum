@@ -40,7 +40,7 @@ public class Constants {
 
     public static final byte MAX_REPORTS = 50;
     public static final byte REPORT_BIT_SIZE = 18;
-    public  static final byte RAT_KING_BIT_SIZE = 12;
+    public  static final byte RAT_KING_BIT_SIZE = 14;
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = true;
     public static final boolean LOG_INFO = false;
@@ -63,9 +63,10 @@ public class Constants {
     public static final int RAT_KING_BUFFER_PER_EXISTING = 800; //Extra buffer per existing king
     public static final int MINES_TO_SUPPORT_KING = 1; //Mines necessary per king
     public static final int RAT_KING_MIN_POP_COST = 0; //Minimum cost of rat (measuring population) to evolve
-    public static final byte RAT_KINGS = 2; //amount of max supported rat kings
+    public static final byte RAT_KINGS = 3; //amount of max supported rat kings
     public static int SPAWN_NEWKING = 1000; //Round num
     public static int RAT_KING_MOVE_DIST = 100; //Distance (squared) that a rat king will move to a cheese mine
+    public static int RAT_KING_CRITICAL_THRESHOLD = 50; //health for a rat king to be considered critical. 
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;

@@ -26,11 +26,10 @@ public class RatKing extends GamePiece {
 
     public RatKing(battlecode.common.RobotController rc) throws GameActionException {
         super(rc,true);
+        updateSharedInformation();
         for (int i = 0; i < Constants.RAT_KINGS; i++) {
-            int a = readArray(Constants.RAT_KING_BIT_SIZE * i, Constants.RAT_KING_BIT_SIZE);
-            if (a == 0) {
+            if(!ourRatKing[i].alive){
                 myId = i;
-                break;
             }
         }
         if (myId == -1) {
@@ -133,6 +132,8 @@ public class RatKing extends GamePiece {
     public void writeLocation(MapLocation c) throws GameActionException {
         writeArray(myId * Constants.RAT_KING_BIT_SIZE, 6, c.x);
         writeArray(myId * Constants.RAT_KING_BIT_SIZE + 6, 6, c.y);
+        writeArray(myId * Constants.RAT_KING_BIT_SIZE + 12, 1, (rc.getHealth() <= Constants.RAT_KING_CRITICAL_THRESHOLD ? 1 : 0));
+        writeArray(myId * Constants.RAT_KING_BIT_SIZE + 13, 1, rc.getRoundNum() % 2);
     }
 
     public void tick() throws GameActionException {

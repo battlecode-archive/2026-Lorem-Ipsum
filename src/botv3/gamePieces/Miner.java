@@ -302,7 +302,7 @@ public class Miner extends BabyRat {
             rc.setIndicatorLine(currentLocation, nearestEnemyInfo.location, 255,0, 0);
         }else if(rSTATE == Constants.BABY_STATES.MINE){
             rc.setIndicatorLine(currentLocation, cheeseTarget, 255,255, 0);
-        }else if(rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.REPORT ){
+        }else if(rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.RETURN ){
             rc.setIndicatorLine(currentLocation, dearestKing, 0,255, 0);
         }else {
             rc.setIndicatorLine(currentLocation, targLoc, 0,0, 255);

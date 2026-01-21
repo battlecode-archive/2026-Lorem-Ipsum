@@ -12,6 +12,7 @@ import battlecode.common.Team;
 import battlecode.common.UnitType;
 import botv3.utils.Constants;
 import botv3.utils.Log;
+import botv3.utils.RatKingInfo;
 import botv3.utils.ReportInfo;
 import botv3.utils.ReportInfo.DecodedObject;
 import botv3.utils.Utils;
@@ -25,7 +26,7 @@ public class GamePiece {
     public int mapWidth;
     public Team myTeam;
     public byte[] tileState;
-    public MapLocation[] ourRatKing;
+    public RatKingInfo[] ourRatKing;
     public MapLocation[] mines = new MapLocation[Constants.MAX_MINES];
     public MapLocation[] catLoc = new MapLocation[10];
     public MapLocation[] ratKingLoc = new MapLocation[6];
@@ -38,7 +39,10 @@ public class GamePiece {
 
     GamePiece(RobotController rc, boolean ratK) throws GameActionException {
         this.rc = rc;
-        ourRatKing = new MapLocation[Constants.RAT_KINGS];
+        ourRatKing = new RatKingInfo[Constants.RAT_KINGS];
+        for (int i = 0; i < Constants.RAT_KINGS; i++){
+            ourRatKing[i] = new RatKingInfo();
+        }
         currentLocation = rc.getLocation();
         mapHeight = rc.getMapHeight();
         mapWidth = rc.getMapWidth();
@@ -236,9 +240,17 @@ public class GamePiece {
         this.currentLocation = rc.getLocation();
         if(!isRatKing){
             for(int i = 0; i < Constants.RAT_KINGS; i++){
-                MapLocation e = new MapLocation(readArray(i*Constants.RAT_KING_BIT_SIZE, 6), readArray(i*Constants.RAT_KING_BIT_SIZE+6, 6));
-                if(ourRatKing[i] == null || !e.equals(ourRatKing[i])){
-                    ourRatKing[i] = e;
+                int roundPong = readArray(i*Constants.RAT_KING_BIT_SIZE+13, 1);
+                if(roundPong == ourRatKing[i].lastRound){//dead
+                    ourRatKing[i].alive = false;
+                }else{
+                    ourRatKing[i].alive = true;
+                    ourRatKing[i].lastRound = roundPong;
+                }
+                if(ourRatKing[i].alive == true){
+                    MapLocation e = new MapLocation(readArray(i*Constants.RAT_KING_BIT_SIZE, 6), readArray(i*Constants.RAT_KING_BIT_SIZE+6, 6));
+                    ourRatKing[i].loc=e;
+                    ourRatKing[i].critical = readArray(i*Constants.RAT_KING_BIT_SIZE+12, 1)==1;
                 }
             }
         }
