@@ -10,6 +10,7 @@ import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv3.utils.Constants;
 import botv3.utils.Log;
+import botv3.utils.Memory;
 import botv3.utils.ReportInfo;
 import botv3.utils.Utils;
 
@@ -22,6 +23,7 @@ public class Miner extends BabyRat {
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
     int reportI = 0;
     int timeInCatState = 0;
+    Memory[] memories = new Memory[Constants.MAX_MEMORY];
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
@@ -29,13 +31,54 @@ public class Miner extends BabyRat {
         enemySpawn = new MapLocation(mapWidth - 1 - currentLocation.x, mapHeight - 1 - currentLocation.y);
     }
 
+    public void addMem(int ROUND_NUM, MapLocation loc, UnitType type, boolean friend){
+        int memId = -1;
+        for(int i = 0; i < Constants.MAX_MEMORY; i++){
+            if(memories[i] == null || memories[i].isStale(ROUND_NUM)){
+                memId = i;
+                break;
+            }
+        }
+        if(memId != -1){
+            Memory myMem = new Memory();
+            myMem.robotLoc = loc;
+            myMem.type = type;
+            myMem.round = ROUND_NUM;
+            myMem.friend = friend;
+            memories[memId] = myMem;
+        }else{
+            //Log.warn("Memory too full");
+        }
+    }
 
     public void tick() throws battlecode.common.GameActionException {
+        int ROUND_NUM = rc.getRoundNum();
+        MapLocation dearestKing = nearestKing();
         canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
         int currentDefenceDist = -1;
         Message[] messages = rc.readSqueaks(rc.getRoundNum()-1);
         for(int i = 0; i < messages.length; i++){
+            MapLocation source = messages[i].getSource();
+            if(!dearestKing.equals(source)){
+                addMem(ROUND_NUM, source,UnitType.BABY_RAT,true);
+            }
             ReportInfo.DecodedObject bob = ReportInfo.decode(messages[i].getBytes());
+            switch (bob.type) {
+                case 2: //Enemy rat
+                    addMem(ROUND_NUM,bob.loc,UnitType.BABY_RAT,false);
+                    break;
+                case 3: //enemy rat king
+                    addMem(ROUND_NUM,bob.loc,UnitType.RAT_KING,false);
+                    break;
+                case 4: //cat
+                    addMem(ROUND_NUM,bob.loc,UnitType.CAT,false);
+                    break;
+                case 5: //Spawn new rat king
+                    //Not implemented yet
+                    break;
+                default: //irrelevant
+                    break;
+            }
             int dist = currentLocation.distanceSquaredTo(bob.loc);
             if(bob.type == 3 && canGoStraight(currentLocation,bob.loc,canBreakDirt) && (currentDefenceDist == -1 || dist < currentDefenceDist)){
                 targLoc = bob.loc;
@@ -50,7 +93,6 @@ public class Miner extends BabyRat {
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
         int rawCheese = rc.getRawCheese();
         handleMap(mapInfos,99999);
-        MapLocation dearestKing = nearestKing();
         if(dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED){
             if(rc.canTurn()){
                 rc.turn(currentLocation.directionTo(dearestKing));
@@ -136,11 +178,11 @@ public class Miner extends BabyRat {
                     nearestEnemyInfo = bot;
                     nearestEnemyDist = dist;
                     timeInCatState = 0;
-
                 }
-            } else if (bot.team != myTeam) {
+                addMem(ROUND_NUM,bot.location,bot.getType(),false);
+            } else if (bot.team != myTeam&& canGoStraight(currentLocation,bot.location,true)) {
                 // Enemy
-                if (dist < nearestEnemyDist && canGoStraight(currentLocation,bot.location,true) && (rSTATE != Constants.BABY_STATES.REPORT/*  && rSTATE != Constants.BABY_STATES.RETURN */)) {
+                if (dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT /* && rSTATE != Constants.BABY_STATES.RETURN */)) {
                     rSTATE = Constants.BABY_STATES.ATTAK;
                     nearestEnemyInfo = bot;
                     nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
@@ -152,6 +194,7 @@ public class Miner extends BabyRat {
                     attemptAttack(nearestEnemyInfo);
 
                 }
+                addMem(ROUND_NUM,bot.location,bot.getType(),false);
             }
         }
 

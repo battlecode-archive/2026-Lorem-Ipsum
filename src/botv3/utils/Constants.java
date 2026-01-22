@@ -80,6 +80,12 @@ public class Constants {
 
     public static int MAX_CHEESE_PER_ATTACK = 16; 
 
+    public static int CAT_STALE_MEMORY = 5; //Turns before cat memory is stale
+    public static int RAT_STALE_MEMORY = 1; //Turns before baby rat memory is stale
+    public static int KING_STALE_MEMORY = 10; //Turns before king memory is stale
+
+    public static int MAX_MEMORY = 50;
+
     /**
      * Call this function at the very start of your RobotPlayer.run()
      * It looks for System Properties passed by the Python tuner.
