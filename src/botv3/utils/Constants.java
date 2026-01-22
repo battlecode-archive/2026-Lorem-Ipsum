@@ -44,7 +44,6 @@ public class Constants {
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = true;
     public static final boolean LOG_INFO = false;
-    public static final boolean LOG_VISUALS = true;
 
     //////////////////// TUNE BELOW ///////////////////////////
     public static int RAT_SAFETY_THRESHOLD = 700;
@@ -56,7 +55,7 @@ public class Constants {
     public static int BONUS_PER_X_CHEESE = 10; //How much bonus per X cheese
     public static int CHEESE_PER_BONUS = 200; //How much cheese before bonus is applies 
     public static int MINE_RADIUS = 900;
-    public static int MAX_MINES = 30;
+    public static int MAX_MINES = 20;
 
     public static int MAX_RAW_CHEESE = 100;
 
@@ -67,7 +66,7 @@ public class Constants {
     public static final byte RAT_KINGS = 3; //amount of max supported rat kings
     public static int SPAWN_NEWKING = 1000; //Round num
     public static int RAT_KING_MOVE_DIST = 100; //Distance (squared) that a rat king will move to a cheese mine
-    public static int RAT_KING_CRITICAL_THRESHOLD = 100; //health for a rat king to be considered critical. 
+    public static int RAT_KING_CRITICAL_THRESHOLD = 50; //health for a rat king to be considered critical. 
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;
@@ -86,6 +85,29 @@ public class Constants {
      * It looks for System Properties passed by the Python tuner.
      */
     public static void load() {
+        try {
+            // We use a helper to keep code clean and handle missing flags nicely
+            RAT_SAFETY_THRESHOLD = getInt("bc.tune.ratSafety", RAT_SAFETY_THRESHOLD);
+            MINE_DIRT_THRESHHOLD = getInt("bc.tune.mineDirt", MINE_DIRT_THRESHHOLD);
+            MAX_RAW_CHEESE = getInt("bc.tune.maxRawCheese", MAX_RAW_CHEESE);
+
+            SCOUT_CAT_LURE = getInt("bc.tune.scoutCatLure", SCOUT_CAT_LURE);
+            SCOUT_BORDER_DIST = getInt("bc.tune.scoutBorder", SCOUT_BORDER_DIST);
+            SCOUT_TARGET_RESET_TIME = getInt("bc.tune.scoutResetTime", SCOUT_TARGET_RESET_TIME);
+            SCOUT_TARGET_RESET_LOC = getInt("bc.tune.scoutResetLoc", SCOUT_TARGET_RESET_LOC);
+            
+            MAX_ATTACK_TIME = getInt("bc.tune.maxAttackTime", MAX_ATTACK_TIME);
+            CAT_LURE_DIST = getInt("bc.tune.catLureDist", CAT_LURE_DIST);
+            SPAWN_NEWKING = getInt("bc.tune.spawnNewKing", SPAWN_NEWKING);
+            MAX_CHEESE_PER_ATTACK = getInt("bc.tune.maxCheeseAttack", MAX_CHEESE_PER_ATTACK);
+
+            // Optional: Print to console so you can verify in match logs that it worked
+            System.out.println("Tuner Loaded.");
+            
+        } catch (Exception e) {
+            System.out.println("Tuner failed to load. Using defaults.");
+            e.printStackTrace();
+        }
     }
 
     private static int getInt(String key, int defaultValue) {

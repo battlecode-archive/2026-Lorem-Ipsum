@@ -7,9 +7,8 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv0survivor.utils.ReportInfo;
-import botv2prospector2.utils.Log;
 import botv3.utils.Constants;
-import botv3.utils.RatKingInfo;
+import botv3.utils.Log;
 import botv3.utils.Utils;
 
 public class BabyRat extends GamePiece {
@@ -24,7 +23,8 @@ public class BabyRat extends GamePiece {
         this.canBreakDirt = cb;
         initPathing();
     }
-// ------------------------------------------------------------------------
+
+    // ------------------------------------------------------------------------
     // Combat
     // ------------------------------------------------------------------------
     //Type: 0 = baby rat, 1 = cat, 2 = rat king
@@ -146,14 +146,14 @@ public class BabyRat extends GamePiece {
              MapLocation king = ratKingLoc[i];
              
              // Filter out our own kings (ensure we don't throw at allies)
-             boolean isOurs = false;
-             for(RatKingInfo our : ourRatKing) {
-                 if (our != null && our.loc.equals(king)) { isOurs = true; break; }
-             }
+             /*boolean isOurs = false;
+             for(MapLocation our : ourRatKing) {
+                 if (our != null && our.equals(king)) { isOurs = true; break; }
+             }*/
              
-             if (!isOurs && currentLocation.distanceSquaredTo(king) <= 64) {
+             /*if (!isOurs && currentLocation.distanceSquaredTo(king) <= 64) {
                  return true;
-             }
+             } */
         }
 
         // 3. OBSTACLES (Damage Efficiency)
@@ -271,6 +271,7 @@ public class BabyRat extends GamePiece {
         return !canSeeMe;
     }
 
+
 // ------------------------------------------------------------------------
     // NAVIGATION VARIABLES
     // ------------------------------------------------------------------------
@@ -303,7 +304,6 @@ public class BabyRat extends GamePiece {
             visitedMap = new int[mapWidth * mapHeight];
         }
     }
-    
 
     // ------------------------------------------------------------------------
     // MOVEMENT CONTROLLER

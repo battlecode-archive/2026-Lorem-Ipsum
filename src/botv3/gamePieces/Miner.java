@@ -29,148 +29,6 @@ public class Miner extends BabyRat {
         enemySpawn = new MapLocation(mapWidth - 1 - currentLocation.x, mapHeight - 1 - currentLocation.y);
     }
 
-    public void scout(int rawCheese)throws GameActionException{
-        moveToTarget(targLoc);
-        timeSpentScouting += 1;
-        if (timeSpentScouting >= Constants.SCOUT_TARGET_RESET_TIME
-                || currentLocation.distanceSquaredTo(targLoc) <= Constants.SCOUT_TARGET_RESET_LOC) {
-            timeSpentScouting = 0;
-            setTarget();
-        }
-        if(rawCheese > 0){
-            rSTATE = Constants.BABY_STATES.RETURN;
-        }
-    }
-    public void mine(int rawCheese) throws GameActionException{
-        moveToTarget(cheeseTarget);
-        if (rc.canSenseLocation(cheeseTarget)) {
-            MapInfo a = rc.senseMapInfo(cheeseTarget);
-            if (a.getCheeseAmount() == 0 || rawCheese + a.getCheeseAmount() > Constants.MAX_RAW_CHEESE) {
-                cheeseDistSq = -1;
-                rSTATE = Constants.BABY_STATES.SCOUT;
-                Log.stateChange(1, rSTATE);
-                setTarget();
-            }
-            if (rc.canPickUpCheese(cheeseTarget)) {
-                rc.pickUpCheese(cheeseTarget);
-                cheeseDistSq = -1;
-                rSTATE = Constants.BABY_STATES.RETURN;
-                Log.stateChange(1, rSTATE);
-                rawCheese = rc.getRawCheese();
-                if (rawCheese > Constants.MAX_RAW_CHEESE) {
-                    int removal = rawCheese - Constants.MAX_RAW_CHEESE;
-                    for (Direction e : Constants.directions) {
-                        MapLocation dropLoc = currentLocation.add(e);
-                        if (rc.canTransferCheese(dropLoc, removal)) {
-                            rc.transferCheese(dropLoc, removal);
-                            rawCheese -= removal;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    public void cat() throws GameActionException{
-        timeInCatState += 1;
-        if(timeInCatState >= Constants.MAX_TIME_IN_CAT_STATE){
-            timeInCatState = 0;
-            lastCatSighting = 0;
-            rSTATE = Constants.BABY_STATES.SCOUT;
-            Log.stateChange(0, rSTATE);
-        }else if (nearestEnemyInfo != null) {
-            MapLocation catLoc = Utils.closestCell2x2(nearestEnemyInfo.location, currentLocation);
-            Direction catFacingDir = nearestEnemyInfo.direction; // Where cat is looking
-            Direction dirFromCatToMe = catLoc.directionTo(currentLocation); // Where we are relative to cat
-
-            // 1. Calculate angles in degrees using atan2(deltaY, deltaX)
-            double catFacingAngle = Math.toDegrees(Math.atan2(catFacingDir.getDeltaY(), catFacingDir.getDeltaX()));
-            double angleToMe = Math.toDegrees(Math.atan2(dirFromCatToMe.getDeltaY(), dirFromCatToMe.getDeltaX()));
-
-            // 2. Calculate the smallest difference between the two angles (0 to 180)
-            double angleDiff = Math.abs(catFacingAngle - angleToMe);
-            if (angleDiff > 180) {
-                angleDiff = 360 - angleDiff;
-            }
-
-            // 3. Check if we are inside the cone
-            boolean isInVisionCone = false;
-            
-            // Must be close enough AND within the angle spread
-            // We divide visionConeAngle by 2 because the cone spreads left and right from center
-            if (catLoc.distanceSquaredTo(currentLocation) <= UnitType.CAT.visionConeRadiusSquared) {
-                if (angleDiff <= (UnitType.CAT.visionConeAngle / 2.0)) {
-                    isInVisionCone = true;
-                }
-            }
-
-            // 4. React
-            if (isInVisionCone) {
-                // We are SEEN: Run away!
-                // dirFromCatToMe points away from the cat, so moving this way increases distance
-                moveOrDig(dirFromCatToMe);
-            } else {
-                // We are HIDDEN: Attack!
-                moveToTarget(catLoc);
-                if(rc.canAttack(catLoc)){
-                    rc.attack(catLoc);
-                }
-            }
-
-            lastCatSighting = 0;
-
-        } else {
-            // Lost track of cat
-            lastCatSighting += 1;
-            if (lastCatSighting >= Constants.SCOUT_CAT_LURE) {
-                lastCatSighting = 0;
-                rSTATE = Constants.BABY_STATES.SCOUT;
-                Log.stateChange(0, rSTATE);
-            }
-        }
-    }
-    public void attack() throws GameActionException{
-        ReportInfo r = new ReportInfo();
-        r.loc = nearestEnemyInfo.location;
-        r.type = 3;
-        rc.squeak(r.encode());
-        
-        timeAttacking += 1;
-        if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {
-            timeAttacking = 0;
-            rSTATE = Constants.BABY_STATES.SCOUT;
-            setTarget();
-            Log.stateChange(2, rSTATE);
-        } else {
-            if (rc.canTurn()) {
-                Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
-                if (d != Direction.CENTER)
-                    dir = d;
-                rc.turn(dir);
-            }
-            attemptAttack(nearestEnemyInfo);
-
-            if (!(nearestEnemyInfo.getType() == UnitType.RAT_KING
-                    && Utils.isAdjacentToRatKing(currentLocation, nearestEnemyInfo.location)))
-                moveToTarget(nearestEnemyInfo.location);
-        }
-    }
-
-    public void report(MapLocation dearestKing) throws GameActionException{
-        moveToTarget(dearestKing);
-        if (dearestKing.distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED
-                && reportI != 0) {
-            reportI -= 1;
-            int a = reports[reportI].encode();
-            rc.squeak(a);
-            Log.info("REPORTED TO KING");
-        } else if (reportI == 0) {
-            Log.info("REPORTS OVER. SWITCHING TO SCOUT MODE");
-            rSTATE = Constants.BABY_STATES.SCOUT;
-            Log.stateChange(0, rSTATE);
-        }
-    }
 
     public void tick() throws battlecode.common.GameActionException {
         canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
@@ -291,45 +149,163 @@ public class Miner extends BabyRat {
                             + (nearestEnemyInfo.location.x + "") + " y: " + (nearestEnemyInfo.location.y + ""));
                     Log.stateChange(2, rSTATE);
                     timeAttacking = 0;
+                    attemptAttack(nearestEnemyInfo);
+
                 }
             }
         }
 
-        switch(rSTATE){
-            case Constants.BABY_STATES.SCOUT:
-                scout(rawCheese);
-                break;
-            case Constants.BABY_STATES.MINE:
-                mine(rawCheese);
-                break;
-            case Constants.BABY_STATES.RETURN:
-                moveToTarget(dearestKing);
-                break;
-            case Constants.BABY_STATES.CAT:
-                cat();
-                break;
-            case Constants.BABY_STATES.ATTAK:
-                attack();
-                break;
-            case Constants.BABY_STATES.REPORT:
-                report(dearestKing);
-                break;
-        }
+        if (rSTATE == Constants.BABY_STATES.SCOUT) {
+            moveToTarget(targLoc);
+            timeSpentScouting += 1;
+            if (timeSpentScouting >= Constants.SCOUT_TARGET_RESET_TIME
+                    || currentLocation.distanceSquaredTo(targLoc) <= Constants.SCOUT_TARGET_RESET_LOC) {
+                timeSpentScouting = 0;
+                setTarget();
+            }
+            if(rawCheese > 0){
+                rSTATE = Constants.BABY_STATES.RETURN;
+            }
+        } else if (rSTATE == Constants.BABY_STATES.MINE) {
+            moveToTarget(cheeseTarget);
+            if (rc.canSenseLocation(cheeseTarget)) {
+                MapInfo a = rc.senseMapInfo(cheeseTarget);
+                if (a.getCheeseAmount() == 0 || rawCheese + a.getCheeseAmount() > Constants.MAX_RAW_CHEESE) {
+                    cheeseDistSq = -1;
+                    rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(1, rSTATE);
+                    setTarget();
+                }
+                if (rc.canPickUpCheese(cheeseTarget)) {
+                    rc.pickUpCheese(cheeseTarget);
+                    cheeseDistSq = -1;
+                    rSTATE = Constants.BABY_STATES.RETURN;
+                    Log.stateChange(1, rSTATE);
+                    rawCheese = rc.getRawCheese();
+                    if (rawCheese > Constants.MAX_RAW_CHEESE) {
+                        int removal = rawCheese - Constants.MAX_RAW_CHEESE;
+                        for (Direction e : Constants.directions) {
+                            MapLocation dropLoc = currentLocation.add(e);
+                            if (rc.canTransferCheese(dropLoc, removal)) {
+                                rc.transferCheese(dropLoc, removal);
+                                rawCheese -= removal;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (rSTATE == Constants.BABY_STATES.RETURN) {
+            moveToTarget(dearestKing);
+        } else if (rSTATE == Constants.BABY_STATES.CAT) {
+            timeInCatState += 1;
+            if(timeInCatState >= Constants.MAX_TIME_IN_CAT_STATE){
+                timeInCatState = 0;
+                lastCatSighting = 0;
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(0, rSTATE);
+            }else if (nearestEnemyInfo != null) {
+                MapLocation catLoc = Utils.closestCell2x2(nearestEnemyInfo.location, currentLocation);
+                Direction catFacingDir = nearestEnemyInfo.direction; // Where cat is looking
+                Direction dirFromCatToMe = catLoc.directionTo(currentLocation); // Where we are relative to cat
 
+                // 1. Calculate angles in degrees using atan2(deltaY, deltaX)
+                double catFacingAngle = Math.toDegrees(Math.atan2(catFacingDir.getDeltaY(), catFacingDir.getDeltaX()));
+                double angleToMe = Math.toDegrees(Math.atan2(dirFromCatToMe.getDeltaY(), dirFromCatToMe.getDeltaX()));
+
+                // 2. Calculate the smallest difference between the two angles (0 to 180)
+                double angleDiff = Math.abs(catFacingAngle - angleToMe);
+                if (angleDiff > 180) {
+                    angleDiff = 360 - angleDiff;
+                }
+
+                // 3. Check if we are inside the cone
+                boolean isInVisionCone = false;
+                
+                // Must be close enough AND within the angle spread
+                // We divide visionConeAngle by 2 because the cone spreads left and right from center
+                if (catLoc.distanceSquaredTo(currentLocation) <= UnitType.CAT.visionConeRadiusSquared) {
+                    if (angleDiff <= (UnitType.CAT.visionConeAngle / 2.0)) {
+                        isInVisionCone = true;
+                    }
+                }
+
+                // 4. React
+                if (isInVisionCone) {
+                    // We are SEEN: Run away!
+                    // dirFromCatToMe points away from the cat, so moving this way increases distance
+                    moveOrDig(dirFromCatToMe);
+                } else {
+                    // We are HIDDEN: Attack!
+                    moveToTarget(catLoc);
+                    if(rc.canAttack(catLoc)){
+                        rc.attack(catLoc);
+                    }
+                }
+
+                lastCatSighting = 0;
+
+            } else {
+                // Lost track of cat
+                lastCatSighting += 1;
+                if (lastCatSighting >= Constants.SCOUT_CAT_LURE) {
+                    lastCatSighting = 0;
+                    rSTATE = Constants.BABY_STATES.SCOUT;
+                    Log.stateChange(0, rSTATE);
+                }
+            }
+        } else if (rSTATE == Constants.BABY_STATES.ATTAK) {
+            
+            ReportInfo r = new ReportInfo();
+            r.loc = nearestEnemyInfo.location;
+            r.type = 3;
+            rc.squeak(r.encode());
+            
+            timeAttacking += 1;
+            if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {
+                timeAttacking = 0;
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                setTarget();
+                Log.stateChange(2, rSTATE);
+            } else {
+                if (rc.canTurn()) {
+                    Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
+                    if (d != Direction.CENTER)
+                        dir = d;
+                    rc.turn(dir);
+                }
+                attemptAttack(nearestEnemyInfo);
+
+                if (!(nearestEnemyInfo.getType() == UnitType.RAT_KING
+                        && Utils.isAdjacentToRatKing(currentLocation, nearestEnemyInfo.location)))
+                    moveToTarget(nearestEnemyInfo.location);
+            }
+        }else if (rSTATE == Constants.BABY_STATES.REPORT) {
+            moveToTarget(dearestKing);
+            if (dearestKing.distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED
+                    && reportI != 0) {
+                reportI -= 1;
+                int a = reports[reportI].encode();
+                rc.squeak(a);
+                Log.info("REPORTED TO KING");
+            } else if (reportI == 0) {
+                Log.info("REPORTS OVER. SWITCHING TO SCOUT MODE");
+                rSTATE = Constants.BABY_STATES.SCOUT;
+                Log.stateChange(0, rSTATE);
+            }
+        }
         if (rc.canTurn() && dir != Direction.CENTER)
             rc.turn(dir);
 
         rc.setIndicatorString(Log.getBotState(rSTATE) + ". Nearest King at: " + dearestKing + " known mines: " + Integer.toString(mineI) + " reports: " + reportI);
-        if(Constants.LOG_VISUALS){
-            if(rSTATE == Constants.BABY_STATES.ATTAK ||rSTATE == Constants.BABY_STATES.CAT){
-                rc.setIndicatorLine(currentLocation, nearestEnemyInfo.location, 255,0, 0);
-            }else if(rSTATE == Constants.BABY_STATES.MINE){
-                rc.setIndicatorLine(currentLocation, cheeseTarget, 255,255, 0);
-            }else if(rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.RETURN ){
-                rc.setIndicatorLine(currentLocation, dearestKing, 0,255, 0);
-            }else {
-                rc.setIndicatorLine(currentLocation, targLoc, 0,0, 255);
-            }
+        if(rSTATE == Constants.BABY_STATES.ATTAK ||rSTATE == Constants.BABY_STATES.CAT){
+            rc.setIndicatorLine(currentLocation, nearestEnemyInfo.location, 255,0, 0);
+        }else if(rSTATE == Constants.BABY_STATES.MINE){
+            rc.setIndicatorLine(currentLocation, cheeseTarget, 255,255, 0);
+        }else if(rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.RETURN ){
+            rc.setIndicatorLine(currentLocation, dearestKing, 0,255, 0);
+        }else {
+            rc.setIndicatorLine(currentLocation, targLoc, 0,0, 255);
         }
     }
 

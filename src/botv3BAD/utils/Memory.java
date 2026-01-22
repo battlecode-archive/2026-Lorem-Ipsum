@@ -1,4 +1,4 @@
-package botv3.utils;
+package botv3BAD.utils;
 
 import battlecode.common.MapLocation;
 import battlecode.common.UnitType;
