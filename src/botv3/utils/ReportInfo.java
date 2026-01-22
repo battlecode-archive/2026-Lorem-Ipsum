@@ -3,39 +3,34 @@ package botv3.utils;
 import battlecode.common.MapLocation;
 
 public class ReportInfo {
-    public int type; // 1 = mine, 2 = cat, 3 = ratking, 0 = null
+    public int type; // 0 = null, 1 = min, 2 = rat enemy, 3 = enemy rat king, 4 = cat, 5 = spawn new king, 
     public MapLocation loc;
-    public int id;   // 0–15 (4 bits)
 
     public int encode() {
         int value = 0;
 
-        value |= (type & 0b11);                 // bits 0–1
-        value |= (loc.x & 0b111111) << 2;       // bits 2–7
-        value |= (loc.y & 0b111111) << 8;       // bits 8–13
-        value |= (id & 0b1111) << 14;           // bits 14–17
+        value |= (type & 0b111);                // bits 0–2  (3 bits)
+        value |= (loc.x & 0b111111) << 3;       // bits 3–8  (6 bits)
+        value |= (loc.y & 0b111111) << 9;       // bits 9–14 (6 bits)
 
         return value;
     }
 
     public static DecodedObject decode(int value) {
-        int type = value & 0b11;
-        int x    = (value >> 2)  & 0b111111;
-        int y    = (value >> 8)  & 0b111111;
-        int id   = (value >> 14) & 0b1111;
+        int type = value & 0b111;
+        int x    = (value >> 3) & 0b111111;
+        int y    = (value >> 9) & 0b111111;
 
-        return new DecodedObject(type, new MapLocation(x, y), id);
+        return new DecodedObject(type, new MapLocation(x, y));
     }
 
     public static class DecodedObject {
         public final int type;
         public final MapLocation loc;
-        public final int id;
 
-        public DecodedObject(int type, MapLocation loc, int id) {
+        public DecodedObject(int type, MapLocation loc) {
             this.type = type;
             this.loc = loc;
-            this.id = id;
         }
     }
 }

@@ -278,15 +278,17 @@ public class RatKing extends GamePiece {
                     case 2:
                         // cat
                         // Should not happen for now
+                        recievedAlready = true;
                         break;
                     case 3:
-                        for (j = 0; j < reportI; j++) {
+                        recievedAlready = true;
+                        /*for (j = 0; j < reportI; j++) {
                             DecodedObject r = recievedReports[j];
                             if (r.id == daReport.id) {
                                 recievedAlready = true;
                                 break;
                             }
-                        }
+                        }*/
                         break;
                     default:
                         Log.warn("This is very wierd... recieved report that doesn't exist?");
@@ -300,13 +302,17 @@ public class RatKing extends GamePiece {
                     int maxReports = 50; // Or however many fit
                     
                     for(int k=0; k<maxReports; k++) {
-                    int offset = Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + k * Constants.REPORT_BIT_SIZE;
-                    // Check if this slot is empty (0)
-                    int existing = readArray(offset, Constants.REPORT_BIT_SIZE);
-                    if(existing == 0) {
-                        writeIndex = k;
-                        break;
-                    }
+                        int offset = Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + k * Constants.REPORT_BIT_SIZE;
+                        // Check if this slot is empty (0)
+                        if(offset + Constants.REPORT_BIT_SIZE < 640){
+                            int existing = readArray(offset, Constants.REPORT_BIT_SIZE);
+                            if(existing == 0) {
+                                writeIndex = k;
+                                break;
+                            }
+                        }else{
+                            break;
+                        }
                     }
                     
                     if (writeIndex != -1) {

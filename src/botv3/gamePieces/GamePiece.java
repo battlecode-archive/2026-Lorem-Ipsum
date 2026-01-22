@@ -298,7 +298,7 @@ public class GamePiece {
                         }
                     }
 
-                }else if(a.type == 3){
+                }/*else if(a.type == 3){
                     //Rat King!
                     boolean exists = false;
                     for(int id: ratKingsid){
@@ -324,7 +324,7 @@ public class GamePiece {
                             }
                         }
                     }
-                }
+                }*/
             }
         }
     }

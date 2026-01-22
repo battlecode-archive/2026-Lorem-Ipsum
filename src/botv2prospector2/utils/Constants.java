@@ -101,7 +101,7 @@ public class Constants {
             MAX_CHEESE_PER_ATTACK = getInt("bc.tune.maxCheeseAttack", MAX_CHEESE_PER_ATTACK);
 
             // Optional: Print to console so you can verify in match logs that it worked
-            System.out.println("Tuner Loaded.");
+            //System.out.println("Tuner Loaded.");
             
         } catch (Exception e) {
             System.out.println("Tuner failed to load. Using defaults.");
