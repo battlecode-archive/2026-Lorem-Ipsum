@@ -44,6 +44,7 @@ public class Constants {
     public static final boolean LOG_STATE_CHANGE = false;
     public static final boolean LOG_WARN = true;
     public static final boolean LOG_INFO = false;
+    public static final boolean LOG_VISUALS = true;
 
     //////////////////// TUNE BELOW ///////////////////////////
     public static int RAT_SAFETY_THRESHOLD = 700;
@@ -55,7 +56,7 @@ public class Constants {
     public static int BONUS_PER_X_CHEESE = 10; //How much bonus per X cheese
     public static int CHEESE_PER_BONUS = 200; //How much cheese before bonus is applies 
     public static int MINE_RADIUS = 900;
-    public static int MAX_MINES = 20;
+    public static int MAX_MINES = 30;
 
     public static int MAX_RAW_CHEESE = 100;
 
@@ -66,7 +67,7 @@ public class Constants {
     public static final byte RAT_KINGS = 3; //amount of max supported rat kings
     public static int SPAWN_NEWKING = 1000; //Round num
     public static int RAT_KING_MOVE_DIST = 100; //Distance (squared) that a rat king will move to a cheese mine
-    public static int RAT_KING_CRITICAL_THRESHOLD = 50; //health for a rat king to be considered critical. 
+    public static int RAT_KING_CRITICAL_THRESHOLD = 100; //health for a rat king to be considered critical. 
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;
