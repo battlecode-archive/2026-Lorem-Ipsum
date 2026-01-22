@@ -142,29 +142,19 @@ public class Miner extends BabyRat {
             rSTATE = Constants.BABY_STATES.SCOUT;
             setTarget();
             Log.stateChange(2, rSTATE);
+        } else {
+            if (rc.canTurn()) {
+                Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
+                if (d != Direction.CENTER)
+                    dir = d;
+                rc.turn(dir);
+            }
+            attemptAttack(nearestEnemyInfo);
+
+            if (!(nearestEnemyInfo.getType() == UnitType.RAT_KING
+                    && Utils.isAdjacentToRatKing(currentLocation, nearestEnemyInfo.location)))
+                moveToTarget(nearestEnemyInfo.location);
         }
-
-        if (nearestEnemyInfo == null) return;
-        
-        int cheese = Utils.calculateCheeseNeeded(nearestEnemyInfo.health);
-
-        MapLocation loc = null;
-        switch (nearestEnemyInfo.getType()) {
-            case UnitType.RAT_KING:
-                loc = Utils.closestCell3x3(nearestEnemyInfo.location, rc.getLocation());
-                break;
-            case UnitType.CAT:
-                loc = Utils.closestCell2x2(nearestEnemyInfo.location, rc.getLocation());
-                break;
-            case UnitType.BABY_RAT:
-                loc = nearestEnemyInfo.location;
-                break;
-            default:
-                return;
-        }
-
-        Log.info("Attacking at position " + loc.x + " " + loc.y);
-
     }
 
     public void report(MapLocation dearestKing) throws GameActionException{

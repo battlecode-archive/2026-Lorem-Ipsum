@@ -86,29 +86,6 @@ public class Constants {
      * It looks for System Properties passed by the Python tuner.
      */
     public static void load() {
-        try {
-            // We use a helper to keep code clean and handle missing flags nicely
-            RAT_SAFETY_THRESHOLD = getInt("bc.tune.ratSafety", RAT_SAFETY_THRESHOLD);
-            MINE_DIRT_THRESHHOLD = getInt("bc.tune.mineDirt", MINE_DIRT_THRESHHOLD);
-            MAX_RAW_CHEESE = getInt("bc.tune.maxRawCheese", MAX_RAW_CHEESE);
-
-            SCOUT_CAT_LURE = getInt("bc.tune.scoutCatLure", SCOUT_CAT_LURE);
-            SCOUT_BORDER_DIST = getInt("bc.tune.scoutBorder", SCOUT_BORDER_DIST);
-            SCOUT_TARGET_RESET_TIME = getInt("bc.tune.scoutResetTime", SCOUT_TARGET_RESET_TIME);
-            SCOUT_TARGET_RESET_LOC = getInt("bc.tune.scoutResetLoc", SCOUT_TARGET_RESET_LOC);
-            
-            MAX_ATTACK_TIME = getInt("bc.tune.maxAttackTime", MAX_ATTACK_TIME);
-            CAT_LURE_DIST = getInt("bc.tune.catLureDist", CAT_LURE_DIST);
-            SPAWN_NEWKING = getInt("bc.tune.spawnNewKing", SPAWN_NEWKING);
-            MAX_CHEESE_PER_ATTACK = getInt("bc.tune.maxCheeseAttack", MAX_CHEESE_PER_ATTACK);
-
-            // Optional: Print to console so you can verify in match logs that it worked
-            System.out.println("Tuner Loaded.");
-            
-        } catch (Exception e) {
-            System.out.println("Tuner failed to load. Using defaults.");
-            e.printStackTrace();
-        }
     }
 
     private static int getInt(String key, int defaultValue) {
