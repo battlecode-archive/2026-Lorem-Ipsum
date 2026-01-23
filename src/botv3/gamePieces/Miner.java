@@ -109,12 +109,16 @@ public class Miner extends BabyRat {
             rSTATE = Constants.BABY_STATES.RETURN;
             Log.stateChange(1, rSTATE);
         }
+        int maxPickAmount = Constants.MAX_RAW_CHEESE - rawCheese;
         for (MapInfo mapInfo : mapInfos) {
             MapLocation theLoc = mapInfo.getMapLocation();
-            if (rawCheese + mapInfo.getCheeseAmount() <= Constants.MAX_RAW_CHEESE && mapInfo.getCheeseAmount() > 0) {
+            if (maxPickAmount > 0 && mapInfo.getCheeseAmount() > 0) {
                 // collect cheese
                 if(rc.canPickUpCheese(theLoc)){
-                    rc.pickUpCheese(theLoc);
+                    int toPick =Math.min(maxPickAmount,mapInfo.getCheeseAmount());
+                    rc.pickUpCheese(theLoc,toPick);
+                    maxPickAmount -=mapInfo.getCheeseAmount();
+                    rawCheese += toPick;
                 }else if(canGoStraight(currentLocation, theLoc, canBreakDirt)){
                     int a = theLoc.distanceSquaredTo(currentLocation);
                     if (cheeseDistSq == -1 || a < cheeseDistSq) {
@@ -223,22 +227,12 @@ public class Miner extends BabyRat {
                         setTarget();
                     }
                     if (rc.canPickUpCheese(cheeseTarget)) {
-                        rc.pickUpCheese(cheeseTarget);
+                        maxPickAmount = Constants.MAX_RAW_CHEESE - rawCheese;
+                        rc.pickUpCheese(cheeseTarget, Math.min(maxPickAmount,a.getCheeseAmount()));
                         cheeseDistSq = -1;
                         rSTATE = Constants.BABY_STATES.RETURN;
                         Log.stateChange(1, rSTATE);
                         rawCheese = rc.getRawCheese();
-                        if (rawCheese > Constants.MAX_RAW_CHEESE) {
-                            int removal = rawCheese - Constants.MAX_RAW_CHEESE;
-                            for (Direction e : Constants.directions) {
-                                MapLocation dropLoc = currentLocation.add(e);
-                                if (rc.canTransferCheese(dropLoc, removal)) {
-                                    rc.transferCheese(dropLoc, removal);
-                                    rawCheese -= removal;
-                                    break;
-                                }
-                            }
-                        }
                     }
                 }
                 break;

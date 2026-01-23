@@ -1,5 +1,4 @@
 package botv3.gamePieces;
-
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
