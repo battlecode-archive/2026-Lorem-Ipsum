@@ -1,4 +1,5 @@
 package botv3maybe1.gamePieces;
+
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
@@ -24,10 +25,10 @@ public class RatKing extends GamePiece {
     double avgIncome = 0;
 
     public RatKing(battlecode.common.RobotController rc) throws GameActionException {
-        super(rc,true);
+        super(rc, true);
         updateSharedInformation();
         for (int i = 0; i < Constants.RAT_KINGS; i++) {
-            if(!ourRatKing[i].alive){
+            if (!ourRatKing[i].alive) {
                 myId = i;
             }
         }
@@ -131,13 +132,14 @@ public class RatKing extends GamePiece {
     public void writeLocation(MapLocation c) throws GameActionException {
         writeArray(myId * Constants.RAT_KING_BIT_SIZE, 6, c.x);
         writeArray(myId * Constants.RAT_KING_BIT_SIZE + 6, 6, c.y);
-        writeArray(myId * Constants.RAT_KING_BIT_SIZE + 12, 1, (rc.getHealth() <= Constants.RAT_KING_CRITICAL_THRESHOLD ? 1 : 0));
+        writeArray(myId * Constants.RAT_KING_BIT_SIZE + 12, 1,
+                (rc.getHealth() <= Constants.RAT_KING_CRITICAL_THRESHOLD ? 1 : 0));
         writeArray(myId * Constants.RAT_KING_BIT_SIZE + 13, 1, rc.getRoundNum() % 2);
     }
 
     public void tick() throws GameActionException {
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.RAT_KING.visionConeRadiusSquared);
-        handleMap(mapInfos,-1);
+        handleMap(mapInfos, -1);
         updateSharedInformation();
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
@@ -154,10 +156,10 @@ public class RatKing extends GamePiece {
                 }
             }
             MapLocation currentLoc = rc.getLocation();
-            if(target.getType() != UnitType.CAT && canGoStraight(currentLoc,target.location,true)){
+            if (target.getType() != UnitType.CAT && canGoStraight(currentLoc, target.location, true)) {
                 ReportInfo squeekReport = new ReportInfo();
                 squeekReport.loc = target.location;
-                switch(target.getType()){
+                switch (target.getType()) {
                     case UnitType.CAT:
                         squeekReport.type = 4;
                         break;
@@ -207,7 +209,8 @@ public class RatKing extends GamePiece {
                                 .distanceSquaredTo(rc.getLocation())) {
                     target = r;
                 }
-                if(r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true) && rc.getCurrentRatCost() <= Constants.PANIC_BUILD_RAT){
+                if (r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true)
+                        && rc.getCurrentRatCost() <= Constants.PANIC_BUILD_RAT) {
                     trySpawnRat(rc, currentLoc, nearbyBots);
                 }
             }
@@ -237,7 +240,7 @@ public class RatKing extends GamePiece {
         int numKnownMines = mineI; // Ensure mineI is tracked in your code
 
         // 2. Calculate Population Cap
-        int baseCap = Constants.BASE_BUILD_RAT; 
+        int baseCap = Constants.BASE_BUILD_RAT;
 
         // MINE BONUS: +5 Cost (approx 2 rats) per known mine.
         int mineBonus = numKnownMines * Constants.MINE_BONUS;
@@ -245,7 +248,7 @@ public class RatKing extends GamePiece {
         // WEALTH BONUS: Only kick in if we have PROFIT (Cheese > 2500).
         // For every 200 cheese above 2500, we add +10 cost.
         // At start (2500 cheese), this is 0.
-        int excessCheese = Math.max(0, currentCheese - Constants.START_CHEESE);
+        int excessCheese = Math.max(0, currentCheese - Constants.EXTRA_BUILD);
         int wealthBonus = (excessCheese / Constants.CHEESE_PER_BONUS) * Constants.BONUS_PER_X_CHEESE;
 
         int maxAllowedCost = baseCap + mineBonus + wealthBonus;
@@ -258,7 +261,8 @@ public class RatKing extends GamePiece {
         // 4. Decision Logic
         boolean underCap = (currentRatCost <= maxAllowedCost);
         boolean canAfford = (currentCheese >= currentRatCost + safetyBuffer);
-        boolean isDirtCheap = (currentRatCost <= Constants.DIRT_CHEAP_RAT && currentCheese >= Constants.DIRT_CHEAP_RAT); // Survival failsafe
+        boolean isDirtCheap = (currentRatCost <= Constants.DIRT_CHEAP_RAT && currentCheese >= Constants.DIRT_CHEAP_RAT); // Survival
+                                                                                                                         // failsafe
 
         if ((underCap && canAfford) || isDirtCheap) {
             trySpawnRat(rc, currentLoc, nearbyBots);
@@ -291,13 +295,15 @@ public class RatKing extends GamePiece {
                         break;
                     case 3:
                         recievedAlready = true;
-                        /*for (j = 0; j < reportI; j++) {
-                            DecodedObject r = recievedReports[j];
-                            if (r.id == daReport.id) {
-                                recievedAlready = true;
-                                break;
-                            }
-                        }*/
+                        /*
+                         * for (j = 0; j < reportI; j++) {
+                         * DecodedObject r = recievedReports[j];
+                         * if (r.id == daReport.id) {
+                         * recievedAlready = true;
+                         * break;
+                         * }
+                         * }
+                         */
                         break;
                     default:
                 }
@@ -305,27 +311,29 @@ public class RatKing extends GamePiece {
                     // FIND A FREE SLOT
                     // We cannot trust local 'reportI'. We must find the next 0 in the shared array
                     // starting after the RatKing reserved area.
-                    
+
                     int writeIndex = -1;
                     int maxReports = 50; // Or however many fit
-                    
-                    for(int k=0; k<maxReports; k++) {
+
+                    for (int k = 0; k < maxReports; k++) {
                         int offset = Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + k * Constants.REPORT_BIT_SIZE;
                         // Check if this slot is empty (0)
-                        if(offset + Constants.REPORT_BIT_SIZE < 640){
+                        if (offset + Constants.REPORT_BIT_SIZE < 640) {
                             int existing = readArray(offset, Constants.REPORT_BIT_SIZE);
-                            if(existing == 0) {
+                            if (existing == 0) {
                                 writeIndex = k;
                                 break;
                             }
-                        }else{
+                        } else {
                             break;
                         }
                     }
-                    
+
                     if (writeIndex != -1) {
-                        writeArray(Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + writeIndex * Constants.REPORT_BIT_SIZE,
-                                    Constants.REPORT_BIT_SIZE, stuff);
+                        writeArray(
+                                Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS
+                                        + writeIndex * Constants.REPORT_BIT_SIZE,
+                                Constants.REPORT_BIT_SIZE, stuff);
                         // Update local cache
                         recievedReports[reportI] = daReport; // Keep local cache for 'recievedAlready' checks
                         reportI++;
@@ -335,10 +343,10 @@ public class RatKing extends GamePiece {
             }
         }
 
-        if(targLoc != null){
-            if(rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST){
+        if (targLoc != null) {
+            if (rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST) {
                 Direction d = rc.getLocation().directionTo(targLoc);
-                if(rc.canMove(d)){
+                if (rc.canMove(d)) {
                     rc.move(d);
                 }
             }

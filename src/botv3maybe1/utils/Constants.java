@@ -51,10 +51,10 @@ public class Constants {
     public static int DIRT_CHEAP_RAT = 10;
     public static int MINE_BONUS = 0; // How much to add to max cost per mine
     public static int BONUS_PER_X_CHEESE = 10; // How much bonus per X cheese
-    public static int CHEESE_PER_BONUS = 200; // How much cheese before bonus is applies
+    public static int CHEESE_PER_BONUS = 100; // How much cheese before bonus is applies
     public static int MINE_RADIUS = 900;
     public static int MAX_MINES = 20;
-
+    public static int EXTRA_BUILD = 1000;
     public static int MAX_RAW_CHEESE = 100;
 
     public static final int RAT_KING_MIN_BANK = 1000; // Min cheese
@@ -66,6 +66,7 @@ public class Constants {
     public static int RAT_KING_MOVE_DIST = 100; // Distance (squared) that a rat king will move to a cheese mine
     public static int RAT_KING_CRITICAL_THRESHOLD = 50; // health for a rat king to be considered critical.
     public static int MAX_MESSAGES_READ = 10;
+    
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;

@@ -259,7 +259,7 @@ public class Miner extends BabyRat {
             MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
             handleMap(mapInfos, 99999);
             if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
-                if (rc.canTurn()) {
+                if (rc.canTurn(currentLocation.directionTo(dearestKing))) {
                     rc.turn(currentLocation.directionTo(dearestKing));
                 }
                 if (rc.canTransferCheese(dearestKing, rawCheese)) {
