@@ -83,7 +83,7 @@ public class Constants {
     public static int RAT_STALE_MEMORY = 0; // Turns before baby rat memory is stale
     public static int KING_STALE_MEMORY = 10; // Turns before king memory is stale
 
-    public static int MAX_MEMORY = 10;
+    public static int MAX_MEMORY = 20;
 
     /**
      * Call this function at the very start of your RobotPlayer.run()

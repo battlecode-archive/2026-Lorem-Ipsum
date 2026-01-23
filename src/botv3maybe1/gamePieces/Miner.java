@@ -17,7 +17,6 @@ import botv3maybe1.utils.Utils;
 public class Miner extends BabyRat {
     int lastCatSighting = 0;
     int timeSpentScouting = 0;
-    MapLocation enemySpawn;
     int timeAttacking;
     RobotInfo nearestEnemyInfo = null;
     ReportInfo[] reports = new ReportInfo[Constants.MAX_REPORTS];
@@ -29,7 +28,6 @@ public class Miner extends BabyRat {
     public Miner(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
         setTarget();
-        enemySpawn = new MapLocation(mapWidth - 1 - currentLocation.x, mapHeight - 1 - currentLocation.y);
     }
 
     public void addMem(int ROUND_NUM, MapLocation loc, UnitType type, boolean friend) {
@@ -161,7 +159,6 @@ public class Miner extends BabyRat {
             return null;
         }*/
         Direction d = null;
-        boolean isCat = false;
         for(int i =0 ; i< Constants.MAX_MEMORY; i++){
             if(memories[i] == null){
                 break;
@@ -174,9 +171,9 @@ public class Miner extends BabyRat {
                     break;
                 }else if(memories[i].type == UnitType.CAT && dSq <= 36){
                     d = currentLocation.directionTo(memories[i].robotLoc);
+                    break;
                     ///System.out.println("Cat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
-                    isCat = true;
-                }else if(!isCat && memories[i].type == UnitType.BABY_RAT && dSq<=16){
+                }else if(memories[i].type == UnitType.BABY_RAT && dSq<=16){
                     d = currentLocation.directionTo(memories[i].robotLoc);
                     ///System.out.println("Baby rat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
                 }
@@ -227,9 +224,38 @@ public class Miner extends BabyRat {
         attemptRatKing();
         updateSharedInformation();
         int rawCheese = rc.getRawCheese();
+        
+        RobotInfo[] nearbyBots = rc.senseNearbyRobots();
+        int nearestEnemyDist = Integer.MAX_VALUE;
+        currentLocation = rc.getLocation();
+        for (RobotInfo bot : nearbyBots) {
+            if (bot.type == UnitType.CAT && canGoStraight(currentLocation, bot.location, canBreakDirt)) {
+                int dist = currentLocation.distanceSquaredTo(bot.location);
+                if (dist <= nearestEnemyDist) {
+                    rSTATE = Constants.BABY_STATES.CAT;
+                    nearestEnemyInfo = bot;
+                    nearestEnemyDist = dist;
+                    timeInCatState = 0;
+                }
+                addMem(ROUND_NUM, bot.location, bot.getType(), false);
+            } else if (bot.team != myTeam && canGoStraight(currentLocation, bot.location, true)) {
+                int dist = currentLocation.distanceSquaredTo(bot.location);
+                // Enemy
+                if (dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT)) {
+                    rSTATE = Constants.BABY_STATES.ATTAK;
+                    nearestEnemyInfo = bot;
+                    nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
+                    timeAttacking = 0;
+                    // attemptAttack(nearestEnemyInfo);
+                }
+                addMem(ROUND_NUM, bot.location, bot.getType(), false);
+            }
+        }
+
         if(rc.getCarrying() != null){
             rSTATE = Constants.BABY_STATES.ATTAK;
-        }else{
+
+        }else if (rSTATE != Constants.BABY_STATES.ATTAK){
             MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
             handleMap(mapInfos, 99999);
             if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
@@ -298,38 +324,11 @@ public class Miner extends BabyRat {
                 }
             }
         }
-        if (rSTATE != Constants.BABY_STATES.RETURN && rawCheese >= Constants.MAX_RAW_CHEESE) {
+        if (rSTATE != Constants.BABY_STATES.ATTAK && rawCheese >= Constants.MAX_RAW_CHEESE) {
             // switch to return state
             cheeseDistSq = -1;
             rSTATE = Constants.BABY_STATES.RETURN;
         }
-
-        RobotInfo[] nearbyBots = rc.senseNearbyRobots();
-        int nearestEnemyDist = Integer.MAX_VALUE;
-        currentLocation = rc.getLocation();
-        for (RobotInfo bot : nearbyBots) {
-            int dist = currentLocation.distanceSquaredTo(bot.location);
-            if (bot.type == UnitType.CAT && canGoStraight(currentLocation, bot.location, canBreakDirt)) {
-                if (dist <= nearestEnemyDist) {
-                    rSTATE = Constants.BABY_STATES.CAT;
-                    nearestEnemyInfo = bot;
-                    nearestEnemyDist = dist;
-                    timeInCatState = 0;
-                }
-                addMem(ROUND_NUM, bot.location, bot.getType(), false);
-            } else if (bot.team != myTeam && canGoStraight(currentLocation, bot.location, true)) {
-                // Enemy
-                if (dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT)) {
-                    rSTATE = Constants.BABY_STATES.ATTAK;
-                    nearestEnemyInfo = bot;
-                    nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
-                    timeAttacking = 0;
-                    // attemptAttack(nearestEnemyInfo);
-                }
-                addMem(ROUND_NUM, bot.location, bot.getType(), false);
-            }
-        }
-    
 
         switch (rSTATE) {
             case Constants.BABY_STATES.SCOUT:

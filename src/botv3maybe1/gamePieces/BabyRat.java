@@ -1,6 +1,5 @@
 package botv3maybe1.gamePieces;
 
-import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;
@@ -35,7 +34,7 @@ public class BabyRat extends GamePiece {
     private MapLocation bugTarget = null;
     private int stuckCount = 0;
 
-    // BFS Static Arrays
+    /*// BFS Static Arrays
     private static int[] bfsQueueX = new int[100];
     private static int[] bfsQueueY = new int[100];
     private static int[] bfsQueueDir = new int[100]; 
@@ -43,15 +42,15 @@ public class BabyRat extends GamePiece {
     private static int visitedRound = 0; 
     
     private static final int BFS_BYTECODE_LIMIT = 2000; 
-    private static final int BFS_DEPTH_LIMIT = 20; 
+    private static final int BFS_DEPTH_LIMIT = 20; */
 
     // ------------------------------------------------------------------------
     // INIT
     // ------------------------------------------------------------------------
     private void initPathing() {
-        if (visitedMap == null) {
+        /*if (visitedMap == null) {
             visitedMap = new int[mapWidth * mapHeight];
-        }
+        }*/
     }
 
     // ------------------------------------------------------------------------
@@ -86,13 +85,13 @@ public class BabyRat extends GamePiece {
         // =======================
         if (!bugging) {
             // STEP A: Local BFS (Keep as is)
-            Direction bfsMove = getLocalBFSOneStep(target);
+            /*Direction bfsMove = getLocalBFSOneStep(target);
             if (bfsMove != null) {
                 if (moveOrDig(bfsMove)) {
                     stuckCount = 0;
                     return;
                 }
-            }
+            }*/
 
             // STEP B: Greedy with Diagonals
             // FIX: Instead of checking only 'toTarget', check toTarget AND its immediate diagonals.
@@ -332,7 +331,7 @@ public class BabyRat extends GamePiece {
         return moveDir.rotateRight();
     }
 
-    // ------------------------------------------------------------------------
+    /*// ------------------------------------------------------------------------
     // BFS & UTILS (Kept mostly same, added visitedRound logic)
     // ------------------------------------------------------------------------
     private Direction getLocalBFSOneStep(MapLocation target) throws GameActionException {
@@ -394,7 +393,7 @@ public class BabyRat extends GamePiece {
             }
         }
         return null;
-    }
+    }*/
 
     public boolean canEnter(Direction d) throws GameActionException {
         MapLocation next = currentLocation.add(d);
