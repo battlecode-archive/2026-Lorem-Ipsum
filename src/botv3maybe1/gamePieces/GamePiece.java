@@ -1,4 +1,4 @@
-package botv3.gamePieces;
+package botv3maybe1.gamePieces;
 
 import java.util.Random;
 
@@ -10,12 +10,12 @@ import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 import battlecode.common.UnitType;
-import botv3.utils.Constants;
-import botv3.utils.Log;
-import botv3.utils.RatKingInfo;
-import botv3.utils.ReportInfo;
-import botv3.utils.ReportInfo.DecodedObject;
-import botv3.utils.Utils;
+import botv3maybe1.utils.Constants;
+import botv3maybe1.utils.Log;
+import botv3maybe1.utils.RatKingInfo;
+import botv3maybe1.utils.ReportInfo;
+import botv3maybe1.utils.ReportInfo.DecodedObject;
+import botv3maybe1.utils.Utils;
 
 public class GamePiece {
     public RobotController rc;

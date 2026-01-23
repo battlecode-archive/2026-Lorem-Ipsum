@@ -1,4 +1,4 @@
-package botv3.utils;
+package botv3maybe.utils;
 
 public class Log {
     private static String getBotType(int type){

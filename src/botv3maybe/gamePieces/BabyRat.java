@@ -1,4 +1,4 @@
-package botv3.gamePieces;
+package botv3maybe.gamePieces;
 
 import battlecode.common.Clock;
 import battlecode.common.Direction;
@@ -7,9 +7,9 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
 import botv0survivor.utils.ReportInfo;
-import botv3.utils.Constants;
-import botv3.utils.Log;
-import botv3.utils.Utils;
+import botv3maybe.utils.Constants;
+import botv3maybe.utils.Log;
+import botv3maybe.utils.Utils;
 
 public class BabyRat extends GamePiece {
     public int rSTATE = Constants.BABY_STATES.SCOUT;

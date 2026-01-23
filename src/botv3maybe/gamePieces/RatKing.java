@@ -1,4 +1,4 @@
-package botv3.gamePieces;
+package botv3maybe.gamePieces;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.GameConstants;
@@ -8,8 +8,8 @@ import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv3.utils.*;
-import botv3.utils.ReportInfo.DecodedObject;
+import botv3maybe.utils.*;
+import botv3maybe.utils.ReportInfo.DecodedObject;
 
 public class RatKing extends GamePiece {
     int spawned = 0;

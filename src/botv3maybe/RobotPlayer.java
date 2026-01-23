@@ -1,10 +1,10 @@
-package botv3;
+package botv3maybe;
 
 import battlecode.common.*;
-import botv3.gamePieces.GamePiece;
-import botv3.gamePieces.Miner;
-import botv3.gamePieces.RatKing;
-import botv3.utils.Constants;
+import botv3maybe.gamePieces.GamePiece;
+import botv3maybe.gamePieces.Miner;
+import botv3maybe.gamePieces.RatKing;
+import botv3maybe.utils.Constants;
 
 public class RobotPlayer {
     static GamePiece thisPiece;

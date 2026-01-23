@@ -1,4 +1,6 @@
-package botv3.gamePieces;
+package botv3maybe1.gamePieces;
+
+import javax.swing.plaf.basic.BasicInternalFrameTitlePane.SystemMenuBar;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -8,11 +10,11 @@ import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv3.utils.Constants;
-import botv3.utils.Log;
-import botv3.utils.Memory;
-import botv3.utils.ReportInfo;
-import botv3.utils.Utils;
+import botv3maybe1.utils.Constants;
+import botv3maybe1.utils.Log;
+import botv3maybe1.utils.Memory;
+import botv3maybe1.utils.ReportInfo;
+import botv3maybe1.utils.Utils;
 
 public class Miner extends BabyRat {
     int lastCatSighting = 0;
@@ -24,6 +26,7 @@ public class Miner extends BabyRat {
     int reportI = 0;
     int timeInCatState = 0;
     Memory[] memories = new Memory[Constants.MAX_MEMORY];
+    int memoryCheckedEmptyThisRound = 0;
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
@@ -31,70 +34,209 @@ public class Miner extends BabyRat {
         enemySpawn = new MapLocation(mapWidth - 1 - currentLocation.x, mapHeight - 1 - currentLocation.y);
     }
 
-    public void addMem(int ROUND_NUM, MapLocation loc, UnitType type, boolean friend){
+    public void addMem(int ROUND_NUM, MapLocation loc, UnitType type, boolean friend) {
         int memId = -1;
-        for(int i = 0; i < Constants.MAX_MEMORY; i++){
-            if(memories[i] == null || memories[i].isStale(ROUND_NUM)){
+        for (int i = memoryCheckedEmptyThisRound; i < Constants.MAX_MEMORY; i++) {
+            if (memories[i] == null || memories[i].isStale(ROUND_NUM)) {
                 memId = i;
                 break;
             }
+            memoryCheckedEmptyThisRound +=1;
         }
-        if(memId != -1){
+        if (memId != -1) {
             Memory myMem = new Memory();
             myMem.robotLoc = loc;
             myMem.type = type;
             myMem.round = ROUND_NUM;
             myMem.friend = friend;
             memories[memId] = myMem;
-        }else{
-            //Log.warn("Memory too full");
+        } else {
+            // Log.warn("Memory too full");
         }
     }
 
+    public void runAttackSequence(int roundNum) throws GameActionException {
+        if (rc.getCarrying() != null) {
+            // do something
+            Direction d = goodThrowDir(roundNum);
+            System.out.println(d);
+            System.out.println(rc.canTurn());
+            if(d != null){
+                boolean isGood = false;
+                boolean shouldTurn = false;
+                if(!dir.equals(d)){
+                    if(rc.canTurn()){
+                        System.out.println("E");
+                        shouldTurn = true;
+                        isGood = true;
+                    }
+                }else{
+                    isGood = true;
+                }
+                if(isGood){
+                    if(shouldTurn){
+                        rc.turn(d);
+                        dir = d;
+                    }
+                    if(rc.canThrowRat()){
+                        System.out.println("Thrown rat!");
+                        rc.throwRat();
+                    }
+                }
+            }
+        }
+        /*
+         * if (rc.canTurn()) {
+         * Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
+         * if (d != Direction.CENTER)
+         * dir = d;
+         * rc.turn(dir);
+         * }
+         */
+        // attemptAttack(nearestEnemyInfo);
+        boolean isAdjacent = false;
+        MapLocation attackLoc = null;
+        switch (nearestEnemyInfo.type) {
+            case UnitType.RAT_KING:
+                if (Utils.isAdjacentToRatKing(currentLocation, nearestEnemyInfo.location))
+                    isAdjacent = true;
+                attackLoc = Utils.closestCell3x3(nearestEnemyInfo.location, rc.getLocation());
+                break;
+            case UnitType.BABY_RAT:
+                if (Math.abs(nearestEnemyInfo.location.x - currentLocation.x) <= 1
+                        && Math.abs(nearestEnemyInfo.location.y - currentLocation.y) <= 1)
+                    isAdjacent = true;
+                attackLoc = nearestEnemyInfo.location;
+                break;
+            case UnitType.CAT:
+                break;
+        }
+        Direction toEnemy = currentLocation.directionTo(attackLoc);
+        if(rc.canTurn(toEnemy)){
+            rc.turn(toEnemy);
+        }
+        if (!isAdjacent) {
+            moveToTarget(nearestEnemyInfo.location);
+        }
+        int cheese = Utils.calculateCheeseNeeded(nearestEnemyInfo.health);
+        if (cheese <= Constants.MAX_CHEESE_PER_ATTACK) {
+            if (rc.canAttack(attackLoc, cheese)) {
+                rc.attack(attackLoc, cheese);
+            }
+        } else {
+            // Only attempt to PICK UP if the enemy is strong
+            if(rc.canCarryRat(nearestEnemyInfo.location)){
+                Direction d = goodThrowDir(roundNum);
+                System.out.println(d);
+                if(d != null){
+                    rc.carryRat(nearestEnemyInfo.location);
+                    boolean isGood = false;
+                    boolean shouldTurn = false;
+                    if(!dir.equals(d)){
+                        if(rc.canTurn()){
+                            shouldTurn = true;
+                            isGood = true;
+                        }
+                    }else{
+                        isGood = true;
+                    }
+                    if(isGood){
+                        if(shouldTurn){
+                            rc.turn(d);
+                            dir = d;
+                        }
+                        if(rc.canThrowRat()){
+                            rc.throwRat();
+                            System.out.println("Thrown rat!");
+
+                        }
+                    }
+                }
+            }
+            //if (checkForRatnapTargets(info)) return;
+            if (rc.canAttack(attackLoc)) {
+                rc.attack(attackLoc);
+            }
+        }
+        /*
+         * if (!(nearestEnemyInfo.getType() == UnitType.RAT_KING
+         * && ))
+         * moveToTarget(nearestEnemyInfo.location);
+         */
+    }
+
+    private Direction goodThrowDir(int roundNum){
+        Direction d = null;
+        boolean isCat = false;
+        for(int i =0 ; i< Constants.MAX_MEMORY; i++){
+            if(memories[i] == null){
+                break;
+            }
+            if(!memories[i].isStale(roundNum) && canGoStraight(currentLocation, memories[i].robotLoc, false)){
+                int dSq = currentLocation.distanceSquaredTo(memories[i].robotLoc);
+                if(memories[i].type==UnitType.RAT_KING && dSq <= 49){
+                    d = currentLocation.directionTo(memories[i].robotLoc);
+                    System.out.println("Rat King could throw in dir: " + d + " loc " + memories[i].robotLoc);
+                    break;
+                }else if(memories[i].type == UnitType.CAT && dSq <= 36){
+                    d = currentLocation.directionTo(memories[i].robotLoc);
+                    System.out.println("Cat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
+                    isCat = true;
+                }else if(!isCat && memories[i].type == UnitType.BABY_RAT && dSq<=16){
+                    d = currentLocation.directionTo(memories[i].robotLoc);
+                    System.out.println("Baby rat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
+                }
+            }
+        }
+        return d;
+    }
+
     public void tick() throws battlecode.common.GameActionException {
+        memoryCheckedEmptyThisRound = 0;
         int ROUND_NUM = rc.getRoundNum();
         MapLocation dearestKing = nearestKing();
         canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
         int currentDefenceDist = -1;
-        Message[] messages = rc.readSqueaks(rc.getRoundNum()-1);
-        for(int i = 0; i < messages.length; i++){
+        Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
+        for (int i = 0; i < Math.min(messages.length, Constants.MAX_MESSAGES_READ); i++) {
             MapLocation source = messages[i].getSource();
-            if(!dearestKing.equals(source)){
-                addMem(ROUND_NUM, source,UnitType.BABY_RAT,true);
+            if (!dearestKing.equals(source)) {
+                addMem(ROUND_NUM, source, UnitType.BABY_RAT, true);
             }
             ReportInfo.DecodedObject bob = ReportInfo.decode(messages[i].getBytes());
             switch (bob.type) {
-                case 2: //Enemy rat
-                    addMem(ROUND_NUM,bob.loc,UnitType.BABY_RAT,false);
+                case 2: // Enemy rat
+                    addMem(ROUND_NUM, bob.loc, UnitType.BABY_RAT, false);
                     break;
-                case 3: //enemy rat king
-                    addMem(ROUND_NUM,bob.loc,UnitType.RAT_KING,false);
+                case 3: // enemy rat king
+                    addMem(ROUND_NUM, bob.loc, UnitType.RAT_KING, false);
                     break;
-                case 4: //cat
-                    addMem(ROUND_NUM,bob.loc,UnitType.CAT,false);
+                case 4: // cat
+                    addMem(ROUND_NUM, bob.loc, UnitType.CAT, false);
                     break;
-                case 5: //Spawn new rat king
-                    //Not implemented yet
+                case 5: // Spawn new rat king
+                    // Not implemented yet
                     break;
-                default: //irrelevant
+                default: // irrelevant
                     break;
             }
             int dist = currentLocation.distanceSquaredTo(bob.loc);
-            if(bob.type == 3 && canGoStraight(currentLocation,bob.loc,canBreakDirt) && (currentDefenceDist == -1 || dist < currentDefenceDist)){
+            if (bob.type == 3 && canGoStraight(currentLocation, bob.loc, canBreakDirt)
+                    && (currentDefenceDist == -1 || dist < currentDefenceDist)) {
                 targLoc = bob.loc;
                 currentDefenceDist = dist;
             }
         }
-        if(dir == Direction.CENTER){
+        if (dir == Direction.CENTER) {
             dir = Direction.NORTH;
         }
         attemptRatKing();
         updateSharedInformation();
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
         int rawCheese = rc.getRawCheese();
-        handleMap(mapInfos,99999);
-        if(dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED){
-            if(rc.canTurn()){
+        handleMap(mapInfos, 99999);
+        if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
+            if (rc.canTurn()) {
                 rc.turn(currentLocation.directionTo(dearestKing));
             }
             if (rc.canTransferCheese(dearestKing, rawCheese)) {
@@ -105,7 +247,8 @@ public class Miner extends BabyRat {
                 rawCheese = 0;
             }
         }
-        if(rawCheese >= Constants.MAX_RAW_CHEESE && (rSTATE == Constants.BABY_STATES.SCOUT || rc.getAllCheese() <= Constants.RAT_SAFETY_THRESHOLD)){
+        if (rawCheese >= Constants.MAX_RAW_CHEESE
+                && (rSTATE == Constants.BABY_STATES.SCOUT || rc.getAllCheese() <= Constants.RAT_SAFETY_THRESHOLD)) {
             rSTATE = Constants.BABY_STATES.RETURN;
             Log.stateChange(1, rSTATE);
         }
@@ -114,12 +257,12 @@ public class Miner extends BabyRat {
             MapLocation theLoc = mapInfo.getMapLocation();
             if (maxPickAmount > 0 && mapInfo.getCheeseAmount() > 0) {
                 // collect cheese
-                if(rc.canPickUpCheese(theLoc)){
-                    int toPick =Math.min(maxPickAmount,mapInfo.getCheeseAmount());
-                    rc.pickUpCheese(theLoc,toPick);
-                    maxPickAmount -=mapInfo.getCheeseAmount();
+                if (rc.canPickUpCheese(theLoc)) {
+                    int toPick = Math.min(maxPickAmount, mapInfo.getCheeseAmount());
+                    rc.pickUpCheese(theLoc, toPick);
+                    maxPickAmount -= mapInfo.getCheeseAmount();
                     rawCheese += toPick;
-                }else if(canGoStraight(currentLocation, theLoc, canBreakDirt)){
+                } else if (canGoStraight(currentLocation, theLoc, canBreakDirt)) {
                     int a = theLoc.distanceSquaredTo(currentLocation);
                     if (cheeseDistSq == -1 || a < cheeseDistSq) {
                         cheeseTarget = theLoc;
@@ -132,9 +275,9 @@ public class Miner extends BabyRat {
             if (mapInfo.hasCheeseMine()) {
                 // CHEESE MINE!!!!!!!!!!!!!!!!!!
                 boolean exists = false;
-                if(mineI >= 10){
+                if (mineI >= 10) {
                     exists = true;
-                }else{
+                } else {
                     for (int i = 0; i < mineI; i++) {
                         if (mines[i].equals(theLoc)) {
                             exists = true;
@@ -142,8 +285,8 @@ public class Miner extends BabyRat {
                         }
                     }
                 }
-                for(int i = 0; i < reportI; i++){
-                    if(reports[i].type == 1 && reports[i].loc.equals(theLoc)){
+                for (int i = 0; i < reportI; i++) {
+                    if (reports[i].type == 1 && reports[i].loc.equals(theLoc)) {
                         exists = true;
                         break;
                     }
@@ -183,10 +326,13 @@ public class Miner extends BabyRat {
                     nearestEnemyDist = dist;
                     timeInCatState = 0;
                 }
-                addMem(ROUND_NUM,bot.location,bot.getType(),false);
-            } else if (bot.team != myTeam&& canGoStraight(currentLocation,bot.location,true)) {
+                addMem(ROUND_NUM, bot.location, bot.getType(), false);
+            } else if (bot.team != myTeam && canGoStraight(currentLocation, bot.location, true)) {
                 // Enemy
-                if (dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT /* && rSTATE != Constants.BABY_STATES.RETURN */)) {
+                if (dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT /*
+                                                                                        * && rSTATE !=
+                                                                                        * Constants.BABY_STATES.RETURN
+                                                                                        */)) {
                     rSTATE = Constants.BABY_STATES.ATTAK;
                     nearestEnemyInfo = bot;
                     nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
@@ -195,13 +341,15 @@ public class Miner extends BabyRat {
                             + (nearestEnemyInfo.location.x + "") + " y: " + (nearestEnemyInfo.location.y + ""));
                     Log.stateChange(2, rSTATE);
                     timeAttacking = 0;
-                    attemptAttack(nearestEnemyInfo);
-
+                    // attemptAttack(nearestEnemyInfo);
                 }
-                addMem(ROUND_NUM,bot.location,bot.getType(),false);
+                addMem(ROUND_NUM, bot.location, bot.getType(), false);
             }
         }
 
+        if(rc.getCarrying() != null){
+            rSTATE = Constants.BABY_STATES.ATTAK;
+        }
         switch (rSTATE) {
             case Constants.BABY_STATES.SCOUT:
                 moveToTarget(targLoc);
@@ -211,7 +359,7 @@ public class Miner extends BabyRat {
                     timeSpentScouting = 0;
                     setTarget();
                 }
-                if(rawCheese > 0){
+                if (rawCheese > 0) {
                     rSTATE = Constants.BABY_STATES.RETURN;
                 }
                 break;
@@ -228,7 +376,7 @@ public class Miner extends BabyRat {
                     }
                     if (rc.canPickUpCheese(cheeseTarget)) {
                         maxPickAmount = Constants.MAX_RAW_CHEESE - rawCheese;
-                        rc.pickUpCheese(cheeseTarget, Math.min(maxPickAmount,a.getCheeseAmount()));
+                        rc.pickUpCheese(cheeseTarget, Math.min(maxPickAmount, a.getCheeseAmount()));
                         cheeseDistSq = -1;
                         rSTATE = Constants.BABY_STATES.RETURN;
                         Log.stateChange(1, rSTATE);
@@ -243,19 +391,21 @@ public class Miner extends BabyRat {
 
             case Constants.BABY_STATES.CAT:
                 timeInCatState += 1;
-                if(timeInCatState >= Constants.MAX_TIME_IN_CAT_STATE){
+                if (timeInCatState >= Constants.MAX_TIME_IN_CAT_STATE) {
                     timeInCatState = 0;
                     lastCatSighting = 0;
                     rSTATE = Constants.BABY_STATES.SCOUT;
                     Log.stateChange(0, rSTATE);
-                }else if (nearestEnemyInfo != null) {
+                } else if (nearestEnemyInfo != null) {
                     MapLocation catLoc = Utils.closestCell2x2(nearestEnemyInfo.location, currentLocation);
                     Direction catFacingDir = nearestEnemyInfo.direction; // Where cat is looking
                     Direction dirFromCatToMe = catLoc.directionTo(currentLocation); // Where we are relative to cat
 
                     // 1. Calculate angles in degrees using atan2(deltaY, deltaX)
-                    double catFacingAngle = Math.toDegrees(Math.atan2(catFacingDir.getDeltaY(), catFacingDir.getDeltaX()));
-                    double angleToMe = Math.toDegrees(Math.atan2(dirFromCatToMe.getDeltaY(), dirFromCatToMe.getDeltaX()));
+                    double catFacingAngle = Math
+                            .toDegrees(Math.atan2(catFacingDir.getDeltaY(), catFacingDir.getDeltaX()));
+                    double angleToMe = Math
+                            .toDegrees(Math.atan2(dirFromCatToMe.getDeltaY(), dirFromCatToMe.getDeltaX()));
 
                     // 2. Calculate the smallest difference between the two angles (0 to 180)
                     double angleDiff = Math.abs(catFacingAngle - angleToMe);
@@ -265,9 +415,10 @@ public class Miner extends BabyRat {
 
                     // 3. Check if we are inside the cone
                     boolean isInVisionCone = false;
-                    
+
                     // Must be close enough AND within the angle spread
-                    // We divide visionConeAngle by 2 because the cone spreads left and right from center
+                    // We divide visionConeAngle by 2 because the cone spreads left and right from
+                    // center
                     if (catLoc.distanceSquaredTo(currentLocation) <= UnitType.CAT.visionConeRadiusSquared) {
                         if (angleDiff <= (UnitType.CAT.visionConeAngle / 2.0)) {
                             isInVisionCone = true;
@@ -277,12 +428,13 @@ public class Miner extends BabyRat {
                     // 4. React
                     if (isInVisionCone) {
                         // We are SEEN: Run away!
-                        // dirFromCatToMe points away from the cat, so moving this way increases distance
+                        // dirFromCatToMe points away from the cat, so moving this way increases
+                        // distance
                         moveOrDig(dirFromCatToMe);
                     } else {
                         // We are HIDDEN: Attack!
                         moveToTarget(catLoc);
-                        if(rc.canAttack(catLoc)){
+                        if (rc.canAttack(catLoc)) {
                             rc.attack(catLoc);
                         }
                     }
@@ -301,12 +453,6 @@ public class Miner extends BabyRat {
                 break;
 
             case Constants.BABY_STATES.ATTAK:
-                
-                ReportInfo r = new ReportInfo();
-                r.loc = nearestEnemyInfo.location;
-                r.type = 3;
-                rc.squeak(r.encode());
-                
                 timeAttacking += 1;
                 if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {
                     timeAttacking = 0;
@@ -314,20 +460,9 @@ public class Miner extends BabyRat {
                     setTarget();
                     Log.stateChange(2, rSTATE);
                 } else {
-                    if (rc.canTurn()) {
-                        Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
-                        if (d != Direction.CENTER)
-                            dir = d;
-                        rc.turn(dir);
-                    }
-                    attemptAttack(nearestEnemyInfo);
-
-                    if (!(nearestEnemyInfo.getType() == UnitType.RAT_KING
-                            && Utils.isAdjacentToRatKing(currentLocation, nearestEnemyInfo.location)))
-                        moveToTarget(nearestEnemyInfo.location);
+                    runAttackSequence(ROUND_NUM);
                 }
                 break;
-
             case Constants.BABY_STATES.REPORT:
                 moveToTarget(dearestKing);
                 if (dearestKing.distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED
@@ -344,18 +479,39 @@ public class Miner extends BabyRat {
                 break;
         }
 
+        // report to world
+        if (rSTATE == Constants.BABY_STATES.CAT || rSTATE == Constants.BABY_STATES.ATTAK) {
+            ReportInfo r = new ReportInfo();
+            r.loc = nearestEnemyInfo.location;
+            switch (nearestEnemyInfo.type) {
+                case UnitType.CAT:
+                    r.type = 4;
+                    break;
+                case UnitType.BABY_RAT:
+                    r.type = 2;
+                    break;
+                case UnitType.RAT_KING:
+                    r.type = 3;
+                    break;
+            }
+            rc.squeak(r.encode());
+        }
+
         if (rc.canTurn() && dir != Direction.CENTER)
             rc.turn(dir);
 
-        rc.setIndicatorString(Log.getBotState(rSTATE) + ". Nearest King at: " + dearestKing + " known mines: " + Integer.toString(mineI) + " reports: " + reportI);
-        if(rSTATE == Constants.BABY_STATES.ATTAK ||rSTATE == Constants.BABY_STATES.CAT){
-            rc.setIndicatorLine(currentLocation, nearestEnemyInfo.location, 255,0, 0);
-        }else if(rSTATE == Constants.BABY_STATES.MINE){
-            rc.setIndicatorLine(currentLocation, cheeseTarget, 255,255, 0);
-        }else if(rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.RETURN ){
-            rc.setIndicatorLine(currentLocation, dearestKing, 0,255, 0);
-        }else {
-            rc.setIndicatorLine(currentLocation, targLoc, 0,0, 255);
+        if(Constants.LOG_LINES){
+            rc.setIndicatorString(Log.getBotState(rSTATE) + ". Nearest King at: " + dearestKing + " known mines: "
+                    + Integer.toString(mineI) + " reports: " + reportI);
+            if (rSTATE == Constants.BABY_STATES.ATTAK || rSTATE == Constants.BABY_STATES.CAT) {
+                rc.setIndicatorLine(currentLocation, nearestEnemyInfo.location, 255, 0, 0);
+            } else if (rSTATE == Constants.BABY_STATES.MINE) {
+                rc.setIndicatorLine(currentLocation, cheeseTarget, 255, 255, 0);
+            } else if (rSTATE == Constants.BABY_STATES.REPORT || rSTATE == Constants.BABY_STATES.RETURN) {
+                rc.setIndicatorLine(currentLocation, dearestKing, 0, 255, 0);
+            } else {
+                rc.setIndicatorLine(currentLocation, targLoc, 0, 0, 255);
+            }
         }
     }
 

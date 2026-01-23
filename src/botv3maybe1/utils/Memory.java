@@ -1,4 +1,4 @@
-package botv3.utils;
+package botv3maybe1.utils;
 
 import battlecode.common.MapLocation;
 import battlecode.common.UnitType;
@@ -11,17 +11,17 @@ public class Memory {
     public boolean isStale(int roundNum){
         switch(type){
             case UnitType.CAT:
-                if(roundNum - round >= Constants.CAT_STALE_MEMORY){
+                if(roundNum - round > Constants.CAT_STALE_MEMORY){
                     return true;
                 }
                 break;
             case UnitType.RAT_KING:
-                if(roundNum - round >= Constants.KING_STALE_MEMORY){
+                if(roundNum - round > Constants.KING_STALE_MEMORY){
                     return true;
                 }
                 break;
             case UnitType.BABY_RAT:
-                if(roundNum - round >= Constants.RAT_STALE_MEMORY){
+                if(roundNum - round > Constants.RAT_STALE_MEMORY){
                     return true;
                 }
                 break;
