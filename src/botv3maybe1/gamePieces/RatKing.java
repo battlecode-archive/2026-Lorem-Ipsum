@@ -300,7 +300,6 @@ public class RatKing extends GamePiece {
                         }*/
                         break;
                     default:
-                        Log.warn("This is very wierd... recieved report that doesn't exist?");
                 }
                 if (!recievedAlready) {
                     // FIND A FREE SLOT
@@ -333,7 +332,6 @@ public class RatKing extends GamePiece {
                     }
                 }
             } else {
-                Log.info("RECIEVED REPORT, NO SPACE TO WRITE");
             }
         }
 

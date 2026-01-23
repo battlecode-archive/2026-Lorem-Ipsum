@@ -41,9 +41,6 @@ public class Constants {
     public static final byte MAX_REPORTS = 50;
     public static final byte REPORT_BIT_SIZE = 15;
     public static final byte RAT_KING_BIT_SIZE = 14;
-    public static final boolean LOG_STATE_CHANGE = false;
-    public static final boolean LOG_WARN = true;
-    public static final boolean LOG_INFO = false;
     public static final boolean LOG_LINES = true;
 
     //////////////////// TUNE BELOW ///////////////////////////

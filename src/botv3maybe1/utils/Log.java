@@ -1,18 +1,6 @@
 package botv3maybe1.utils;
 
 public class Log {
-    private static String getBotType(int type){
-        switch(type){
-            case 0:
-                return "Scout";
-            case 1:
-                return "Miner";
-            case 2:
-                return "Soldier";
-            default:
-                return "Unknown";
-        }
-    }
     public static String getBotState(int state){
         switch(state){
             case Constants.BABY_STATES.CAT:
@@ -34,24 +22,5 @@ public class Log {
             default:
                 return "Unknown";
         }
-    }
-
-    public static void stateChange(int type, int state){
-        if(!Constants.LOG_STATE_CHANGE) return;
-        
-        String a = Log.getBotType(type);
-
-        String b = Log.getBotState(state);
-        System.out.println("[" + a + "] State change detected. Switched to state: " + b);
-    }
-
-    public static void warn(String warning){
-        if(!Constants.LOG_WARN) return;
-        System.out.println("[WARNING] " + warning);
-    }
-
-    public static void info(String inf){
-        if(!Constants.LOG_INFO) return;
-        System.out.println("[INFO] " + inf);
     }
 }

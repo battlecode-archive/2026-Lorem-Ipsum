@@ -11,7 +11,6 @@ import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 import battlecode.common.UnitType;
 import botv3maybe1.utils.Constants;
-import botv3maybe1.utils.Log;
 import botv3maybe1.utils.RatKingInfo;
 import botv3maybe1.utils.ReportInfo;
 import botv3maybe1.utils.ReportInfo.DecodedObject;
@@ -28,12 +27,8 @@ public class GamePiece {
     public byte[] tileState;
     public RatKingInfo[] ourRatKing;
     public MapLocation[] mines = new MapLocation[Constants.MAX_MINES];
-    public MapLocation[] catLoc = new MapLocation[10];
-    public MapLocation[] ratKingLoc = new MapLocation[6];
     public int[] ratKingsid = new int[6];
     int mineI = 0;
-    int catI = 0;
-    int ratKingI = 0;
     MapLocation targLoc;
     boolean isRatKing;
 
@@ -276,11 +271,11 @@ public class GamePiece {
                             mineI += 1;
                             setTarget();
                         }else{
-                            Log.warn("Too many mines ts cooked");
+                            //Log.warn("Too many mines ts cooked");
                         }
                     }
 
-                }else if(a.type == 2){
+                }/*else if(a.type == 2){
                     //Cats!
                     boolean exists = false;
                     for(MapLocation loc: catLoc){
@@ -294,11 +289,11 @@ public class GamePiece {
                             catLoc[catI] = a.loc;
                             catI += 1;
                         }else{
-                            Log.warn("Too many cats ts cooked");
+            
                         }
                     }
 
-                }/*else if(a.type == 3){
+                }*//*else if(a.type == 3){
                     //Rat King!
                     boolean exists = false;
                     for(int id: ratKingsid){
