@@ -31,6 +31,7 @@ public class GamePiece {
     int mineI = 0;
     MapLocation targLoc;
     boolean isRatKing;
+    
 
     GamePiece(RobotController rc, boolean ratK) throws GameActionException {
         this.rc = rc;
@@ -97,6 +98,8 @@ public class GamePiece {
                 if (rc.canPickUpCheese(theLoc)) {
                     rc.pickUpCheese(theLoc);
                 }
+            }else if(info.getCheeseAmount() > 0 && isRatKing){
+                targLoc = info.getMapLocation();
             }
         }
     }

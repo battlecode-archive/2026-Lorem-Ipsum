@@ -353,6 +353,9 @@ public class Miner extends BabyRat {
                 if (rawCheese > 0) {
                     rSTATE = Constants.BABY_STATES.RETURN;
                 }
+                if(reportI > 0){
+                    rSTATE = Constants.BABY_STATES.REPORT;
+                }
                 break;
 
             case Constants.BABY_STATES.MINE:
@@ -451,13 +454,12 @@ public class Miner extends BabyRat {
                 break;
             case Constants.BABY_STATES.REPORT:
                 moveToTarget(dearestKing);
-                if (dearestKing.distanceSquaredTo(currentLocation) < GameConstants.SQUEAK_RADIUS_SQUARED
+                if (dearestKing.distanceSquaredTo(currentLocation) <= 9
                         && reportI != 0) {
                     reportI -= 1;
                     int a = reports[reportI].encode();
                     rc.squeak(a);
                 } else if (reportI == 0) {
-
                     rSTATE = Constants.BABY_STATES.SCOUT;
                 }
                 break;

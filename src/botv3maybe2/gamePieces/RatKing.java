@@ -146,7 +146,7 @@ public class RatKing extends GamePiece {
     }
 
     public void tick() throws GameActionException {
-        MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.RAT_KING.visionConeRadiusSquared);
+        MapInfo[] mapInfos = rc.senseNearbyMapInfos(-1);
         handleMap(mapInfos, -1);
         updateSharedInformation();
 
@@ -281,8 +281,9 @@ public class RatKing extends GamePiece {
             }
         }
 
-        Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
+        Message[] messages = rc.readSqueaks(-1);
         for (Message message : messages) {
+            //if(i > Constants.MAX_MESSAGES_READ) break;
             if (Constants.RAT_KING_BIT_SIZE * Constants.RAT_KINGS + reportI * Constants.REPORT_BIT_SIZE
                     + Constants.REPORT_BIT_SIZE < 640) {
                 int stuff = message.getBytes();
@@ -294,6 +295,7 @@ public class RatKing extends GamePiece {
                         // Gold mine
                         for (j = 0; j < reportI; j++) {
                             DecodedObject r = recievedReports[j];
+                            if(r == null){ break; }
                             if (r.loc.equals(daReport.loc)) {
                                 recievedAlready = true;
                                 break;
@@ -301,24 +303,8 @@ public class RatKing extends GamePiece {
                             j += 1;
                         }
                         break;
-                    case 2:
-                        // cat
-                        // Should not happen for now
-                        recievedAlready = true;
-                        break;
-                    case 3:
-                        recievedAlready = true;
-                        /*
-                         * for (j = 0; j < reportI; j++) {
-                         * DecodedObject r = recievedReports[j];
-                         * if (r.id == daReport.id) {
-                         * recievedAlready = true;
-                         * break;
-                         * }
-                         * }
-                         */
-                        break;
                     default:
+                        recievedAlready = true;
                 }
                 if (!recievedAlready) {
                     // FIND A FREE SLOT
@@ -353,6 +339,8 @@ public class RatKing extends GamePiece {
                     }
                 }
             } else {
+                System.out.println("TOO FULL. THis many reports: " + reportI);
+
             }
         }
 
