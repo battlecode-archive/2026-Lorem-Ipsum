@@ -353,7 +353,10 @@ public class RatKing extends GamePiece {
         if (targLoc != null) {
             if (rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST) {
                 Direction d = rc.getLocation().directionTo(targLoc);
-                bugEscape(rc, d);
+                Direction moveDir = bugEscape(rc, d);
+                if (moveDir != Direction.CENTER) {
+                    rc.move(moveDir);
+                }
             }
         }
         if(Constants.LOG_LINES){
