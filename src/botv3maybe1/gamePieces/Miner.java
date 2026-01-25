@@ -24,6 +24,7 @@ public class Miner extends BabyRat {
     int timeInCatState = 0;
     Memory[] memories = new Memory[Constants.MAX_MEMORY];
     int memoryCheckedEmptyThisRound = 0;
+    MapLocation criticalLoc = null;
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
@@ -181,13 +182,14 @@ public class Miner extends BabyRat {
                     addMem(ROUND_NUM, bob.loc, UnitType.CAT, false);
                     break;
                 case 5: // Spawn new rat king
-                    // Not implemented yet
+                    criticalLoc = source;
+                    rSTATE = Constants.BABY_STATES.CRITICAL;
                     break;
                 default: // irrelevant
                     break;
             }
             int dist = currentLocation.distanceSquaredTo(bob.loc);
-            if (bob.type == 3 && canGoStraight(currentLocation, bob.loc, canBreakDirt)
+            if ((bob.type == 3 || (bob.type == 2 && rSTATE == Constants.BABY_STATES.SCOUT)) && canGoStraight(currentLocation, bob.loc, canBreakDirt)
                     && (currentDefenceDist == -1 || dist < currentDefenceDist)) {
                 targLoc = bob.loc;
                 currentDefenceDist = dist;
@@ -196,110 +198,120 @@ public class Miner extends BabyRat {
         if (dir == Direction.CENTER) {
             dir = Direction.NORTH;
         }
-        attemptRatKing();
         updateSharedInformation();
         int rawCheese = rc.getRawCheese();
-        
-        RobotInfo[] nearbyBots = rc.senseNearbyRobots();
-        int nearestEnemyDist = Integer.MAX_VALUE;
-        currentLocation = rc.getLocation();
-        for (RobotInfo bot : nearbyBots) {
-            if (bot.type == UnitType.CAT && canGoStraight(currentLocation, bot.location, canBreakDirt)) {
-                int dist = currentLocation.distanceSquaredTo(bot.location);
-                if (dist <= nearestEnemyDist) {
-                    rSTATE = Constants.BABY_STATES.CAT;
-                    nearestEnemyInfo = bot;
-                    nearestEnemyDist = dist;
-                    timeInCatState = 0;
+        boolean enemyInSight = false;
+        if(rSTATE != Constants.BABY_STATES.CRITICAL){
+            attemptRatKing();
+            RobotInfo[] nearbyBots = rc.senseNearbyRobots();
+            int nearestEnemyDist = Integer.MAX_VALUE;
+            currentLocation = rc.getLocation();
+            for (RobotInfo bot : nearbyBots) {
+                if (bot.type == UnitType.CAT) {
+                    int dist = currentLocation.distanceSquaredTo(bot.location);
+                    if (dist <= nearestEnemyDist && canGoStraight(currentLocation, bot.location, canBreakDirt)) {
+                        rSTATE = Constants.BABY_STATES.CAT;
+                        nearestEnemyInfo = bot;
+                        nearestEnemyDist = dist;
+                        timeInCatState = 0;
+                    }
+                    addMem(ROUND_NUM, bot.location, bot.getType(), false);
+                    enemyInSight = true;
+                } else if (bot.team != myTeam) {
+                    int dist = currentLocation.distanceSquaredTo(bot.location);
+                    // Enemy
+                    if ( dist <= 2 || //adjacent
+                        (
+                            dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT) && 
+                            canGoStraight(currentLocation, bot.location, true) &&
+                            bot.health <= rc.getHealth() + Constants.chaseHealthThreshold
+                        )
+                    ) {
+                        rSTATE = Constants.BABY_STATES.ATTAK;
+                        nearestEnemyInfo = bot;
+                        nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
+                        timeAttacking = 0;
+                        // attemptAttack(nearestEnemyInfo);
+                    }
+                    addMem(ROUND_NUM, bot.location, bot.getType(), false);
+                    enemyInSight = true;
                 }
-                addMem(ROUND_NUM, bot.location, bot.getType(), false);
-            } else if (bot.team != myTeam && canGoStraight(currentLocation, bot.location, true)) {
-                int dist = currentLocation.distanceSquaredTo(bot.location);
-                // Enemy
-                if (dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT)) {
-                    rSTATE = Constants.BABY_STATES.ATTAK;
-                    nearestEnemyInfo = bot;
-                    nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
-                    timeAttacking = 0;
-                    // attemptAttack(nearestEnemyInfo);
-                }
-                addMem(ROUND_NUM, bot.location, bot.getType(), false);
             }
-        }
 
-        if (rSTATE != Constants.BABY_STATES.ATTAK){
-            MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
-            handleMap(mapInfos, 99999);
-            if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
-                if (rc.canTurn(currentLocation.directionTo(dearestKing))) {
-                    rc.turn(currentLocation.directionTo(dearestKing));
-                }
-                if (rc.canTransferCheese(dearestKing, rawCheese)) {
-                    rc.transferCheese(dearestKing, rawCheese);
-                    rSTATE = Constants.BABY_STATES.SCOUT;
-                    rawCheese = 0;
-                }
-            }
-            if (rawCheese >= Constants.MAX_RAW_CHEESE
-                    && (rSTATE == Constants.BABY_STATES.SCOUT || rc.getAllCheese() <= Constants.RAT_SAFETY_THRESHOLD)) {
-                rSTATE = Constants.BABY_STATES.RETURN;
-            }
-            int maxPickAmount = Constants.MAX_RAW_CHEESE - rawCheese;
-            for (MapInfo mapInfo : mapInfos) {
-                MapLocation theLoc = mapInfo.getMapLocation();
-                if (maxPickAmount > 0 && mapInfo.getCheeseAmount() > 0) {
-                    // collect cheese
-                    if (rc.canPickUpCheese(theLoc)) {
-                        int toPick = Math.min(maxPickAmount, mapInfo.getCheeseAmount());
-                        rc.pickUpCheese(theLoc, toPick);
-                        maxPickAmount -= mapInfo.getCheeseAmount();
-                        rawCheese += toPick;
-                    } else if (canGoStraight(currentLocation, theLoc, canBreakDirt)) {
-                        int a = theLoc.distanceSquaredTo(currentLocation);
-                        if (cheeseDistSq == -1 || a < cheeseDistSq) {
-                            cheeseTarget = theLoc;
-                            cheeseDistSq = a;
-                            rSTATE = Constants.BABY_STATES.MINE;
-                        }
+            if (rSTATE != Constants.BABY_STATES.ATTAK){
+                MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
+                handleMap(mapInfos, 99999);
+                if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
+                    if (rc.canTurn(currentLocation.directionTo(dearestKing))) {
+                        rc.turn(currentLocation.directionTo(dearestKing));
+                    }
+                    if (rc.canTransferCheese(dearestKing, rawCheese)) {
+                        rc.transferCheese(dearestKing, rawCheese);
+                        rSTATE = Constants.BABY_STATES.SCOUT;
+                        rawCheese = 0;
                     }
                 }
-                if (mapInfo.hasCheeseMine()) {
-                    // CHEESE MINE!!!!!!!!!!!!!!!!!!
-                    boolean exists = false;
-                    if (mineI >= 10) {
-                        exists = true;
-                    } else {
-                        for (int i = 0; i < mineI; i++) {
-                            if (mines[i].equals(theLoc)) {
+                if (rawCheese >= Constants.MAX_RAW_CHEESE
+                        && (rSTATE == Constants.BABY_STATES.SCOUT || rc.getAllCheese() <= Constants.RAT_SAFETY_THRESHOLD)) {
+                    rSTATE = Constants.BABY_STATES.RETURN;
+                }
+                int maxPickAmount = Constants.MAX_RAW_CHEESE - rawCheese;
+                for (MapInfo mapInfo : mapInfos) {
+                    MapLocation theLoc = mapInfo.getMapLocation();
+                    if (maxPickAmount > 0 && mapInfo.getCheeseAmount() > 0) {
+                        // collect cheese
+                        if (rc.canPickUpCheese(theLoc)) {
+                            int toPick = Math.min(maxPickAmount, mapInfo.getCheeseAmount());
+                            rc.pickUpCheese(theLoc, toPick);
+                            maxPickAmount -= mapInfo.getCheeseAmount();
+                            rawCheese += toPick;
+                        } else if (canGoStraight(currentLocation, theLoc, canBreakDirt)) {
+                            int a = theLoc.distanceSquaredTo(currentLocation);
+                            if (cheeseDistSq == -1 || a < cheeseDistSq) {
+                                cheeseTarget = theLoc;
+                                cheeseDistSq = a;
+                                rSTATE = Constants.BABY_STATES.MINE;
+                            }
+                        }
+                    }
+                    if (mapInfo.hasCheeseMine()) {
+                        // CHEESE MINE!!!!!!!!!!!!!!!!!!
+                        boolean exists = false;
+                        if (mineI >= 10) {
+                            exists = true;
+                        } else {
+                            for (int i = 0; i < mineI; i++) {
+                                if (mines[i].equals(theLoc)) {
+                                    exists = true;
+                                    break;
+                                }
+                            }
+                        }
+                        for (int i = 0; i < reportI; i++) {
+                            if (reports[i].type == 1 && reports[i].loc.equals(theLoc)) {
                                 exists = true;
                                 break;
                             }
                         }
-                    }
-                    for (int i = 0; i < reportI; i++) {
-                        if (reports[i].type == 1 && reports[i].loc.equals(theLoc)) {
-                            exists = true;
-                            break;
-                        }
-                    }
-                    if (!exists) {
-                        if (reportI < Constants.MAX_REPORTS) {
-                            rSTATE = Constants.BABY_STATES.REPORT;
-                            ReportInfo report = new ReportInfo();
-                            report.type = 1;
-                            report.loc = theLoc;
-                            reports[reportI] = report;
-                            reportI += 1;
-                        } else {
+                        if (!exists) {
+                            if (reportI < Constants.MAX_REPORTS) {
+                                rSTATE = Constants.BABY_STATES.REPORT;
+                                ReportInfo report = new ReportInfo();
+                                report.type = 1;
+                                report.loc = theLoc;
+                                reports[reportI] = report;
+                                reportI += 1;
+                            } else {
+                            }
                         }
                     }
                 }
             }
-        }
-        if (rSTATE != Constants.BABY_STATES.ATTAK && rawCheese >= Constants.MAX_RAW_CHEESE) {
-            // switch to return state
-            cheeseDistSq = -1;
-            rSTATE = Constants.BABY_STATES.RETURN;
+            if (rSTATE != Constants.BABY_STATES.ATTAK && rawCheese >= Constants.MAX_RAW_CHEESE) {
+                // switch to return state
+                cheeseDistSq = -1;
+                rSTATE = Constants.BABY_STATES.RETURN;
+            }
         }
         if(rc.getCarrying() != null){
             if (rc.getCarrying() != null) {
@@ -449,10 +461,13 @@ public class Miner extends BabyRat {
                     rSTATE = Constants.BABY_STATES.SCOUT;
                 }
                 break;
+            case Constants.BABY_STATES.CRITICAL:
+                moveToTarget(criticalLoc);
+                break;
         }
 
         // report to world
-        if (rSTATE == Constants.BABY_STATES.CAT || rSTATE == Constants.BABY_STATES.ATTAK) {
+        if (enemyInSight && nearestEnemyInfo != null && rSTATE != Constants.BABY_STATES.CRITICAL) {
             ReportInfo r = new ReportInfo();
             r.loc = nearestEnemyInfo.location;
             switch (nearestEnemyInfo.type) {

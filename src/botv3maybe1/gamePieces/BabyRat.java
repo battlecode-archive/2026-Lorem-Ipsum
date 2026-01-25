@@ -448,10 +448,51 @@ public class BabyRat extends GamePiece {
                 return;
             }
         }else{
-            ReportInfo e = new ReportInfo();
-            e.loc = currentLocation;
-            e.type = 5;
-            rc.squeak(e.encode());
+            int cx = currentLocation.x;
+            int cy = currentLocation.y;
+            int openSquares = 0;
+
+            // 1. North
+            if (Utils.inBounds(cx, cy + 1, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx, cy + 1, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 2. South
+            if (Utils.inBounds(cx, cy - 1, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx, cy - 1, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 3. East
+            if (Utils.inBounds(cx + 1, cy, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx + 1, cy, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 4. West
+            if (Utils.inBounds(cx - 1, cy, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx - 1, cy, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 5. North-East
+            if (Utils.inBounds(cx + 1, cy + 1, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx + 1, cy + 1, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 6. North-West
+            if (Utils.inBounds(cx - 1, cy + 1, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx - 1, cy + 1, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 7. South-East
+            if (Utils.inBounds(cx + 1, cy - 1, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx + 1, cy - 1, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // 8. South-West
+            if (Utils.inBounds(cx - 1, cy - 1, mapHeight, mapWidth) && 
+                tileState[Utils.idx(cx - 1, cy - 1, mapHeight)] == Constants.tileStates.PASSABLE) openSquares++;
+
+            // Check if we met the criteria
+            boolean isSpace = openSquares >= 7;
+            if(isSpace){
+                ReportInfo e = new ReportInfo();
+                e.loc = currentLocation;
+                e.type = 5;
+                rc.squeak(e.encode());
+                //rSTATE = Constants.BABY_STATES.CRITICAL;
+            }
         }
         if (numRatKings < Constants.RAT_KINGS && rc.canBecomeRatKing()) {
             rc.becomeRatKing();

@@ -1,6 +1,7 @@
 package botv3maybe1;
 
 import battlecode.common.*;
+import botv3maybe1.utils.RatKingInfo;
 import botv3maybe1.gamePieces.GamePiece;
 import botv3maybe1.gamePieces.Miner;
 import botv3maybe1.gamePieces.RatKing;
@@ -33,7 +34,8 @@ public class RobotPlayer {
         while (true) {
             try {
                 if(wasBaby && rc.getType() == UnitType.RAT_KING){
-                    thisPiece = new RatKing(rc);
+                    RatKingInfo[] oldRatKingData = thisPiece.ourRatKing;
+                    thisPiece = new RatKing(rc, oldRatKingData);
                     wasBaby = false;
                 }
                 thisPiece.tick();

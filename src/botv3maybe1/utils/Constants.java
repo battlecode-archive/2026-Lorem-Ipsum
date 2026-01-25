@@ -34,6 +34,7 @@ public class Constants {
         public static final byte CAT = 3;
         public static final byte REPORT = 4;
         public static final byte ATTAK = 5;
+        public static final byte CRITICAL = 6;
     }
 
     public static final int START_CHEESE = 2500;
@@ -57,6 +58,8 @@ public class Constants {
     public static int EXTRA_BUILD = 1000;
     public static int MAX_RAW_CHEESE = 100;
     public static int MINE_SATURATION_POINT = 8;
+
+    public static int chaseHealthThreshold = 10; // can be at max X amount less than enemy to chase
 
     public static final int RAT_KING_MIN_BANK = 1000; // Min cheese
     public static final int RAT_KING_BUFFER_PER_EXISTING = 200; // Extra buffer per existing king

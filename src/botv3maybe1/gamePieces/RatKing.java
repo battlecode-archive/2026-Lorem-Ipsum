@@ -9,6 +9,7 @@ import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
+import botv3maybe1.utils.RatKingInfo;
 import botv3maybe1.utils.*;
 import botv3maybe1.utils.ReportInfo.DecodedObject;
 
@@ -26,10 +27,16 @@ public class RatKing extends GamePiece {
 
     public RatKing(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
+        myId = 0;
+    }
+    public RatKing(battlecode.common.RobotController rc, RatKingInfo[] oldRatKingData) throws GameActionException {
+        super(rc, true);
+        ourRatKing = oldRatKingData;
         updateSharedInformation();
         for (int i = 0; i < Constants.RAT_KINGS; i++) {
             if (!ourRatKing[i].alive) {
                 myId = i;
+                break;
             }
         }
         if (myId == -1) {
@@ -346,10 +353,11 @@ public class RatKing extends GamePiece {
         if (targLoc != null) {
             if (rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST) {
                 Direction d = rc.getLocation().directionTo(targLoc);
-                if (rc.canMove(d)) {
-                    rc.move(d);
-                }
+                bugEscape(rc, d);
             }
+        }
+        if(Constants.LOG_LINES){
+            rc.setIndicatorString("Chilling. Rat King Number: " + myId + " targLoc: " + targLoc);
         }
     }
 }
