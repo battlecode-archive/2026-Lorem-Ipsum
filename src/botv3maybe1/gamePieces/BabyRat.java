@@ -453,7 +453,7 @@ public class BabyRat extends GamePiece {
             e.type = 5;
             rc.squeak(e.encode());
         }
-        if (rc.canBecomeRatKing()) {
+        if (numRatKings < Constants.RAT_KINGS && rc.canBecomeRatKing()) {
             rc.becomeRatKing();
         }
     }

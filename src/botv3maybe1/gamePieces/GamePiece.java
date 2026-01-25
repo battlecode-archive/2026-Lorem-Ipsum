@@ -332,12 +332,11 @@ public class GamePiece {
         //   - 5 known mines = 50% chance to mine, 50% chance to scout.
         //   - 10+ mines     = 100% chance to mine.
         // You can move this to your Constants file.
-        double MINES_SATURATION_POINT = 3;
 
         // 1. Calculate the probability to switch to mining mode
         double chanceToMine = 0.0;
         if (mineI > 0) {
-            chanceToMine = (double) mineI / MINES_SATURATION_POINT;
+            chanceToMine = (double) mineI / Constants.MINE_SATURATION_POINT;
             // Ensure probability doesn't exceed 100%
             if (chanceToMine > 1.0) chanceToMine = 1.0; 
         }

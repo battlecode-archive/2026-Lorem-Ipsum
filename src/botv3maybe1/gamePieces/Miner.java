@@ -52,31 +52,6 @@ public class Miner extends BabyRat {
     }
 
     public void runAttackSequence(int roundNum) throws GameActionException {
-        if (rc.getCarrying() != null) {
-            // do something
-            Direction d = goodThrowDir(roundNum);
-            if(d != null){
-                boolean isGood = false;
-                boolean shouldTurn = false;
-                if(!dir.equals(d)){
-                    if(rc.canTurn()){
-                        shouldTurn = true;
-                        isGood = true;
-                    }
-                }else{
-                    isGood = true;
-                }
-                if(isGood){
-                    if(shouldTurn && rc.canTurn(d)){
-                        rc.turn(d);
-                        dir = d;
-                    }
-                    if(rc.canThrowRat()){
-                        rc.throwRat();
-                    }
-                }
-            }
-        }
         /*
          * if (rc.canTurn()) {
          * Direction d = currentLocation.directionTo(nearestEnemyInfo.location);
@@ -252,10 +227,7 @@ public class Miner extends BabyRat {
             }
         }
 
-        if(rc.getCarrying() != null){
-            rSTATE = Constants.BABY_STATES.ATTAK;
-
-        }else if (rSTATE != Constants.BABY_STATES.ATTAK){
+        if (rSTATE != Constants.BABY_STATES.ATTAK){
             MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
             handleMap(mapInfos, 99999);
             if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
@@ -328,6 +300,33 @@ public class Miner extends BabyRat {
             // switch to return state
             cheeseDistSq = -1;
             rSTATE = Constants.BABY_STATES.RETURN;
+        }
+        if(rc.getCarrying() != null){
+            if (rc.getCarrying() != null) {
+            // do something
+            Direction d = goodThrowDir(ROUND_NUM);
+            if(d != null){
+                boolean isGood = false;
+                boolean shouldTurn = false;
+                if(!dir.equals(d)){
+                    if(rc.canTurn()){
+                        shouldTurn = true;
+                        isGood = true;
+                    }
+                }else{
+                    isGood = true;
+                }
+                if(isGood){
+                    if(shouldTurn && rc.canTurn(d)){
+                        rc.turn(d);
+                        dir = d;
+                    }
+                    if(rc.canThrowRat()){
+                        rc.throwRat();
+                    }
+                }
+            }
+        }
         }
 
         switch (rSTATE) {

@@ -56,13 +56,14 @@ public class Constants {
     public static int MAX_MINES = 20;
     public static int EXTRA_BUILD = 1000;
     public static int MAX_RAW_CHEESE = 100;
+    public static int MINE_SATURATION_POINT = 8;
 
     public static final int RAT_KING_MIN_BANK = 1000; // Min cheese
-    public static final int RAT_KING_BUFFER_PER_EXISTING = 800; // Extra buffer per existing king
+    public static final int RAT_KING_BUFFER_PER_EXISTING = 200; // Extra buffer per existing king
     public static final int MINES_TO_SUPPORT_KING = 1; // Mines necessary per king
     public static final int RAT_KING_MIN_POP_COST = 0; // Minimum cost of rat (measuring population) to evolve
-    public static final byte RAT_KINGS = 3; // amount of max supported rat kings
-    public static int SPAWN_NEWKING = 1000; // Round num
+    public static final byte RAT_KINGS = 5; // amount of max supported rat kings
+    public static int SPAWN_NEWKING = 700; // Round num
     public static int RAT_KING_MOVE_DIST = 100; // Distance (squared) that a rat king will move to a cheese mine
     public static int RAT_KING_CRITICAL_THRESHOLD = 50; // health for a rat king to be considered critical.
     public static int MAX_MESSAGES_READ = 10;
