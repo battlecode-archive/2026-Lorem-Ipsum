@@ -204,6 +204,8 @@ public class Miner extends BabyRat {
         }
         attemptRatKing(goingToCritical,friends);
         updateSharedInformation();
+        MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
+        handleMap(mapInfos, 99999);
         int rawCheese = rc.getRawCheese();
         boolean enemyInSight = false;
         if(rSTATE != Constants.BABY_STATES.CRITICAL){
@@ -224,12 +226,12 @@ public class Miner extends BabyRat {
                 } else if (bot.team != myTeam) {
                     int dist = currentLocation.distanceSquaredTo(bot.location);
                     // Enemy
-                    if ( dist <= 2 || //adjacent
+                    if ( 
+                        (dist <= 2 || //adjacent
                         (
                             dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT) && 
-                            canGoStraight(currentLocation, bot.location, true) &&
                             bot.health <= rc.getHealth() + Constants.chaseHealthThreshold
-                        )
+                        )) && canGoStraight(currentLocation, bot.location, true) 
                     ) {
                         rSTATE = Constants.BABY_STATES.ATTAK;
                         nearestEnemyInfo = bot;
@@ -243,8 +245,6 @@ public class Miner extends BabyRat {
             }
 
             if (rSTATE != Constants.BABY_STATES.ATTAK){
-                MapInfo[] mapInfos = rc.senseNearbyMapInfos(UnitType.BABY_RAT.visionConeRadiusSquared);
-                handleMap(mapInfos, 99999);
                 if (dearestKing.distanceSquaredTo(currentLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
                     if (rc.canTurn(currentLocation.directionTo(dearestKing))) {
                         rc.turn(currentLocation.directionTo(dearestKing));

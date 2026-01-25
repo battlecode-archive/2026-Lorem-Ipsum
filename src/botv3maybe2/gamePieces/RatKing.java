@@ -241,7 +241,9 @@ public class RatKing extends GamePiece {
         MapLocation c = rc.getLocation();
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
-        if(rc.getRoundNum() > Constants.STARTUP_PHASE){
+        if(rc.getAllCheese() > Constants.INFINITE_BUILD){
+            trySpawnRat(rc, currentLoc, nearbyBots);
+        }else if(rc.getRoundNum() > Constants.STARTUP_PHASE){
             // 1. Gather Inputs
             int currentRatCost = rc.getCurrentRatCost();
             int currentCheese = rc.getAllCheese();
