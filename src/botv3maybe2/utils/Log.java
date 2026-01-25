@@ -19,6 +19,8 @@ public class Log {
 
             case Constants.BABY_STATES.SCOUT:
                 return "Scout";
+            case Constants.BABY_STATES.CRITICAL:
+                return "Critical";
             default:
                 return "Unknown";
         }

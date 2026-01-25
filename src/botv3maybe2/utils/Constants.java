@@ -57,7 +57,7 @@ public class Constants {
     public static int MAX_MINES = 20;
     public static int EXTRA_BUILD = 1400;
     public static int MAX_RAW_CHEESE = 100;
-    public static int MINE_SATURATION_POINT = 8;
+    public static int MINE_SATURATION_POINT = 5;
     public static int STARTUP_PHASE = 100; //Wait this many rounds before applying dynamic economoy (wait to stabalize)
 
     public static int chaseHealthThreshold = 10; // can be at max X amount less than enemy to chase

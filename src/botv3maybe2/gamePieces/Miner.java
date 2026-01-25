@@ -165,7 +165,10 @@ public class Miner extends BabyRat {
         canBreakDirt = rc.getAllCheese() > Constants.MINE_DIRT_THRESHHOLD;
         int currentDefenceDist = -1;
         Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
+        boolean goingToCritical = false;
+        int friends = 0;
         for (int i = 0; i < Math.min(messages.length, Constants.MAX_MESSAGES_READ); i++) {
+            friends += 1;
             MapLocation source = messages[i].getSource();
             if (!dearestKing.equals(source)) {
                 addMem(ROUND_NUM, source, UnitType.BABY_RAT, true);
@@ -184,6 +187,7 @@ public class Miner extends BabyRat {
                 case 5: // Spawn new rat king
                     criticalLoc = source;
                     rSTATE = Constants.BABY_STATES.CRITICAL;
+                    goingToCritical = true;
                     break;
                 default: // irrelevant
                     break;
@@ -198,11 +202,11 @@ public class Miner extends BabyRat {
         if (dir == Direction.CENTER) {
             dir = Direction.NORTH;
         }
+        attemptRatKing(goingToCritical,friends);
         updateSharedInformation();
         int rawCheese = rc.getRawCheese();
         boolean enemyInSight = false;
         if(rSTATE != Constants.BABY_STATES.CRITICAL){
-            attemptRatKing();
             RobotInfo[] nearbyBots = rc.senseNearbyRobots();
             int nearestEnemyDist = Integer.MAX_VALUE;
             currentLocation = rc.getLocation();
@@ -419,9 +423,13 @@ public class Miner extends BabyRat {
                     // 4. React
                     if (isInVisionCone) {
                         // We are SEEN: Run away!
-                        // dirFromCatToMe points away from the cat, so moving this way increases
-                        // distance
-                        moveOrDig(dirFromCatToMe);
+                        //if adjacent, screw this we're cooked might as well attack.
+                        //if not adjacent, run
+                        if (rc.canAttack(catLoc)) {
+                            rc.attack(catLoc);
+                        }else{
+                            moveOrDig(dirFromCatToMe);
+                        }
                     } else {
                         // We are HIDDEN: Attack!
                         moveToTarget(catLoc);
@@ -470,21 +478,25 @@ public class Miner extends BabyRat {
         }
 
         // report to world
-        if (enemyInSight && nearestEnemyInfo != null && rSTATE != Constants.BABY_STATES.CRITICAL) {
-            ReportInfo r = new ReportInfo();
-            r.loc = nearestEnemyInfo.location;
-            switch (nearestEnemyInfo.type) {
-                case UnitType.CAT:
-                    r.type = 4;
-                    break;
-                case UnitType.BABY_RAT:
-                    r.type = 2;
-                    break;
-                case UnitType.RAT_KING:
-                    r.type = 3;
-                    break;
+        if(rSTATE != Constants.BABY_STATES.CRITICAL){
+            if (enemyInSight && nearestEnemyInfo != null) {
+                ReportInfo r = new ReportInfo();
+                r.loc = nearestEnemyInfo.location;
+                switch (nearestEnemyInfo.type) {
+                    case UnitType.CAT:
+                        r.type = 4;
+                        break;
+                    case UnitType.BABY_RAT:
+                        r.type = 2;
+                        break;
+                    case UnitType.RAT_KING:
+                        r.type = 3;
+                        break;
+                }
+                rc.squeak(r.encode());
+            }else{
+                rc.squeak(0);
             }
-            rc.squeak(r.encode());
         }
 
         if (rc.canTurn() && dir != Direction.CENTER)
