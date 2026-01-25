@@ -2,6 +2,8 @@ package botv3maybe2.gamePieces;
 
 import java.util.Random;
 
+import javax.swing.plaf.metal.MetalComboBoxUI.MetalPropertyChangeListener;
+
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -31,6 +33,8 @@ public class GamePiece {
     int mineI = 0;
     MapLocation targLoc;
     boolean isRatKing;
+    boolean RAT_KING_SHOULD_MOVE_CHEESE = false;
+    MapLocation RAT_KING_NEW_CHEESE_LOC = null;
 
 
     GamePiece(RobotController rc, boolean ratK) throws GameActionException {
@@ -93,13 +97,17 @@ public class GamePiece {
             } else {
                 tileState[i] = Constants.tileStates.PASSABLE;
             }
+            boolean pickedUp = false;
             if ((rawCheese == -1 || rawCheese < Constants.MAX_RAW_CHEESE) && info.getCheeseAmount() > 0) {
                 // collect cheese
                 if (rc.canPickUpCheese(theLoc)) {
+                    pickedUp = true;
                     rc.pickUpCheese(theLoc);
                 }
-            }else if(info.getCheeseAmount() > 0 && isRatKing){
-                targLoc = info.getMapLocation();
+            }
+            if(isRatKing && !pickedUp && info.getCheeseAmount() > 0){
+                RAT_KING_SHOULD_MOVE_CHEESE = true;
+                RAT_KING_NEW_CHEESE_LOC = info.getMapLocation();
             }
         }
     }

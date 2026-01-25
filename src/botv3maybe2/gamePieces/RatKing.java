@@ -9,8 +9,6 @@ import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
-import botv3maybe2.utils.Constants;
-import botv3maybe2.utils.RatKingInfo;
 import botv3maybe2.utils.*;
 import botv3maybe2.utils.ReportInfo.DecodedObject;
 
@@ -146,6 +144,7 @@ public class RatKing extends GamePiece {
     }
 
     public void tick() throws GameActionException {
+        RAT_KING_SHOULD_MOVE_CHEESE = false;
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(-1);
         handleMap(mapInfos, -1);
         updateSharedInformation();
@@ -345,8 +344,13 @@ public class RatKing extends GamePiece {
 
             }
         }
-
-        if (targLoc != null) {
+        if(RAT_KING_SHOULD_MOVE_CHEESE){
+            Direction d = rc.getLocation().directionTo(RAT_KING_NEW_CHEESE_LOC);
+            Direction moveDir = bugEscape(rc, d);
+            if (moveDir != Direction.CENTER) {
+                rc.move(moveDir);
+            }
+        }else if (targLoc != null) {
             if (rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST) {
                 Direction d = rc.getLocation().directionTo(targLoc);
                 /*if(rc.canMove(d)){

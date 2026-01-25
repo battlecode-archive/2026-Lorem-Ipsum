@@ -73,6 +73,7 @@ public class Constants {
     public static int RAT_KING_CRITICAL_THRESHOLD = 50; // health for a rat king to be considered critical.
     public static int MAX_MESSAGES_READ = 10;
     
+    public static int CAT_CHASE_DISTANCE = 9; //dist square for rat to chase cat
 
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;
