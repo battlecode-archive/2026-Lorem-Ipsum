@@ -9,6 +9,7 @@ import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
 import battlecode.common.UnitType;
+import botv3maybe1.utils.Constants;
 import botv3maybe1.utils.RatKingInfo;
 import botv3maybe1.utils.*;
 import botv3maybe1.utils.ReportInfo.DecodedObject;
@@ -240,39 +241,44 @@ public class RatKing extends GamePiece {
         MapLocation c = rc.getLocation();
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
+        if(rc.getRoundNum() > Constants.STARTUP_PHASE){
+            // 1. Gather Inputs
+            int currentRatCost = rc.getCurrentRatCost();
+            int currentCheese = rc.getAllCheese();
+            int numKnownMines = mineI; // Ensure mineI is tracked in your code
 
-        // 1. Gather Inputs
-        int currentRatCost = rc.getCurrentRatCost();
-        int currentCheese = rc.getAllCheese();
-        int numKnownMines = mineI; // Ensure mineI is tracked in your code
+            // 2. Calculate Population Cap
+            int baseCap = Constants.BASE_BUILD_RAT;
 
-        // 2. Calculate Population Cap
-        int baseCap = Constants.BASE_BUILD_RAT;
+            // MINE BONUS: +5 Cost (approx 2 rats) per known mine.
+            int mineBonus = numKnownMines * Constants.MINE_BONUS;
 
-        // MINE BONUS: +5 Cost (approx 2 rats) per known mine.
-        int mineBonus = numKnownMines * Constants.MINE_BONUS;
+            // WEALTH BONUS: Only kick in if we have PROFIT (Cheese > 2500).
+            // For every 200 cheese above 2500, we add +10 cost.
+            // At start (2500 cheese), this is 0.
+            int excessCheese = Math.max(0, currentCheese - Constants.EXTRA_BUILD);
+            int wealthBonus = (excessCheese / Constants.CHEESE_PER_BONUS) * Constants.BONUS_PER_X_CHEESE;
 
-        // WEALTH BONUS: Only kick in if we have PROFIT (Cheese > 2500).
-        // For every 200 cheese above 2500, we add +10 cost.
-        // At start (2500 cheese), this is 0.
-        int excessCheese = Math.max(0, currentCheese - Constants.EXTRA_BUILD);
-        int wealthBonus = (excessCheese / Constants.CHEESE_PER_BONUS) * Constants.BONUS_PER_X_CHEESE;
+            int maxAllowedCost = baseCap + mineBonus + wealthBonus;
 
-        int maxAllowedCost = baseCap + mineBonus + wealthBonus;
+            // 3. Safety Buffer Logic
+            // Standard: Keep 500 cheese.
+            // Panic: If we drop below Cost 20 (<7 rats), spend everything (Buffer 0).
+            int safetyBuffer = (currentRatCost <= Constants.PANIC_BUILD_RAT) ? 0 : Constants.RAT_SAFETY_THRESHOLD;
 
-        // 3. Safety Buffer Logic
-        // Standard: Keep 500 cheese.
-        // Panic: If we drop below Cost 20 (<7 rats), spend everything (Buffer 0).
-        int safetyBuffer = (currentRatCost <= Constants.PANIC_BUILD_RAT) ? 0 : Constants.RAT_SAFETY_THRESHOLD;
+            // 4. Decision Logic
+            boolean underCap = (currentRatCost <= maxAllowedCost);
+            boolean canAfford = (currentCheese >= currentRatCost + safetyBuffer);
+            boolean isDirtCheap = (currentRatCost <= Constants.DIRT_CHEAP_RAT && currentCheese >= Constants.DIRT_CHEAP_RAT); // Survival
+                                                                                                                            // failsafe
 
-        // 4. Decision Logic
-        boolean underCap = (currentRatCost <= maxAllowedCost);
-        boolean canAfford = (currentCheese >= currentRatCost + safetyBuffer);
-        boolean isDirtCheap = (currentRatCost <= Constants.DIRT_CHEAP_RAT && currentCheese >= Constants.DIRT_CHEAP_RAT); // Survival
-                                                                                                                         // failsafe
-
-        if ((underCap && canAfford) || isDirtCheap) {
-            trySpawnRat(rc, currentLoc, nearbyBots);
+            if ((underCap && canAfford) || isDirtCheap) {
+                trySpawnRat(rc, currentLoc, nearbyBots);
+            }
+        }else{
+            if(rc.getCurrentRatCost() <= Constants.BASE_BUILD_RAT){
+                trySpawnRat(rc, currentLoc, nearbyBots);
+            }
         }
 
         Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
