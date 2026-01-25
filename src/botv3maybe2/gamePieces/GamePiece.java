@@ -31,7 +31,7 @@ public class GamePiece {
     int mineI = 0;
     MapLocation targLoc;
     boolean isRatKing;
-    
+
 
     GamePiece(RobotController rc, boolean ratK) throws GameActionException {
         this.rc = rc;
@@ -164,15 +164,48 @@ public class GamePiece {
         return best;
     }
 
-    public Direction bugEscape(RobotController rc, Direction desired)
-            throws GameActionException {
+    // ---------------------------------------------------------
+    // STATE VARIABLES (Must be outside the function)
+    // ---------------------------------------------------------
+    boolean RAT_KING_isBugging = false;
+    Direction RAT_KING_lastBugDir = Direction.NORTH;
 
-        Direction d = desired;
-        for (int i = 0; i < 8; i++) {
-            if (rc.canMove(d))
-                return d;
-            d = d.rotateLeft();
+    // ---------------------------------------------------------
+    // THE FUNCTION
+    // ---------------------------------------------------------
+    public Direction bugEscape(RobotController rc, Direction desired) throws GameActionException {
+        
+        // 1. If we are bugging, checking if we can stop (path to target is clear)
+        if (RAT_KING_isBugging) {
+            if (rc.canMove(desired)) {
+                RAT_KING_isBugging = false;
+            }
         }
+
+        // 2. If we are NOT bugging, try to move direct
+        if (!RAT_KING_isBugging) {
+            if (rc.canMove(desired)) {
+                RAT_KING_lastBugDir = desired; // Update history
+                return desired;
+            } else {
+                RAT_KING_isBugging = true;     // Hit a wall, start tracking
+                RAT_KING_lastBugDir = desired; // "Forward" is now into the wall
+            }
+        }
+
+        // 3. Wall Following Logic (Right Hand on Wall)
+        // Scan starting from 90 degrees right (to wrap corners) and sweep Left
+        Direction check = RAT_KING_lastBugDir.rotateRight().rotateRight();
+        
+        for (int i = 0; i < 8; i++) {
+            if (rc.canMove(check)) {
+                RAT_KING_lastBugDir = check; // Remember the direction we actually took
+                return check;
+            }
+            check = check.rotateLeft();
+        }
+
+        // 4. If trapped
         return Direction.CENTER;
     }
 
