@@ -2,8 +2,6 @@ package botv3maybe2.gamePieces;
 
 import java.util.Random;
 
-import javax.swing.plaf.metal.MetalComboBoxUI.MetalPropertyChangeListener;
-
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;

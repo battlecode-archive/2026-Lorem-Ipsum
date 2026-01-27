@@ -126,10 +126,17 @@ public class RatKing extends GamePiece {
             MapLocation loc = currentLoc.translate(
                     d.dx * GameConstants.BUILD_DISTANCE_SQUARED,
                     d.dy * GameConstants.BUILD_DISTANCE_SQUARED);
-
-            if (rc.canBuildRat(loc)) {
-                rc.buildRat(loc);
-                return true;
+            if(rc.canSenseLocation(loc)){
+                MapInfo inf = rc.senseMapInfo(loc);
+                if(inf.isDirt()){
+                    if(rc.canRemoveDirt(loc)){
+                        rc.removeDirt(loc);
+                    }
+                }
+                if (rc.canBuildRat(loc)) {
+                    rc.buildRat(loc);
+                    return true;
+                }
             }
         }
         return false;
@@ -148,6 +155,8 @@ public class RatKing extends GamePiece {
         MapInfo[] mapInfos = rc.senseNearbyMapInfos(-1);
         handleMap(mapInfos, -1);
         updateSharedInformation();
+
+
 
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);

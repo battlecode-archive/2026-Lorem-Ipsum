@@ -42,7 +42,7 @@ public class Constants {
     public static final byte MAX_REPORTS = 50;
     public static final byte REPORT_BIT_SIZE = 15;
     public static final byte RAT_KING_BIT_SIZE = 14;
-    public static final boolean LOG_LINES = true;
+    public static final boolean LOG_LINES = false;
 
     //////////////////// TUNE BELOW ///////////////////////////
     public static int RAT_SAFETY_THRESHOLD = 750;
