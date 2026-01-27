@@ -45,25 +45,25 @@ public class Constants {
     public static final boolean LOG_LINES = true;
 
     //////////////////// TUNE BELOW ///////////////////////////
-    public static int RAT_SAFETY_THRESHOLD = 700;
+    public static int RAT_SAFETY_THRESHOLD = 750;
     public static int MINE_DIRT_THRESHHOLD = 250;
     public static int BASE_BUILD_RAT = 50;
     public static int PANIC_BUILD_RAT = 30;
     public static int DIRT_CHEAP_RAT = 10;
-    public static int MINE_BONUS = 0; // How much to add to max cost per mine
+    public static int MINE_BONUS = 10; // How much to add to max cost per mine
     public static int BONUS_PER_X_CHEESE = 10; // How much bonus per X cheese
     public static int CHEESE_PER_BONUS = 100; // How much cheese before bonus is applies
     public static int MINE_RADIUS = 900;
     public static int MAX_MINES = 20;
-    public static int EXTRA_BUILD = 1400;
+    public static int EXTRA_BUILD = 1000;
     public static int MAX_RAW_CHEESE = 100;
     public static int MINE_SATURATION_POINT = 5;
     public static int STARTUP_PHASE = 100; //Wait this many rounds before applying dynamic economoy (wait to stabalize)
-    public static int INFINITE_BUILD = 2000;
+    public static int INFINITE_BUILD = 1200;
 
     public static int chaseHealthThreshold = 10; // can be at max X amount less than enemy to chase
 
-    public static final int RAT_KING_MIN_BANK = 1000; // Min cheese
+    public static final int RAT_KING_MIN_BANK = 700; // Min cheese
     public static final int RAT_KING_BUFFER_PER_EXISTING = 200; // Extra buffer per existing king
     public static final int MINES_TO_SUPPORT_KING = 1; // Mines necessary per king
     public static final int RAT_KING_MIN_POP_COST = 0; // Minimum cost of rat (measuring population) to evolve
@@ -75,6 +75,7 @@ public class Constants {
     
     public static int CAT_CHASE_DISTANCE = 9; //dist square for rat to chase cat
 
+    
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;
     public static int SCOUT_TARGET_RESET_TIME = 80;

@@ -414,7 +414,8 @@ public class Miner extends BabyRat {
                     // Must be close enough AND within the angle spread
                     // We divide visionConeAngle by 2 because the cone spreads left and right from
                     // center
-                    if (catLoc.distanceSquaredTo(currentLocation) <= UnitType.CAT.visionConeRadiusSquared) {
+                    int distance = catLoc.distanceSquaredTo(currentLocation);
+                    if (distance <= UnitType.CAT.visionConeRadiusSquared) {
                         if (angleDiff <= (UnitType.CAT.visionConeAngle / 2.0)) {
                             isInVisionCone = true;
                         }
@@ -431,10 +432,15 @@ public class Miner extends BabyRat {
                             moveOrDig(dirFromCatToMe);
                         }
                     } else {
-                        // We are HIDDEN: Attack!
-                        moveToTarget(catLoc);
-                        if (rc.canAttack(catLoc)) {
-                            rc.attack(catLoc);
+                        // We are HIDDEN. If close, attack, else still run away
+                        if(distance <=Constants.CAT_CHASE_DISTANCE){
+                            moveToTarget(catLoc);
+                            if (rc.canAttack(catLoc)) {
+                                rc.attack(catLoc);
+                            }
+                        }else{
+                            //stay away
+                            moveOrDig(dirFromCatToMe);
                         }
                     }
 
