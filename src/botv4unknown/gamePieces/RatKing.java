@@ -249,9 +249,13 @@ public class RatKing extends GamePiece {
         MapLocation c = rc.getLocation();
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
-        if(rc.getAllCheese() > Constants.INFINITE_BUILD){
+        if(rc.getRoundNum() <= Constants.STARTUP_PHASE){
+            if(rc.getCurrentRatCost() <= Constants.BASE_BUILD_RAT){
+                trySpawnRat(rc, currentLoc, nearbyBots);
+            }
+        }else if(rc.getAllCheese() > Constants.INFINITE_BUILD){
             trySpawnRat(rc, currentLoc, nearbyBots);
-        }else if(rc.getRoundNum() > Constants.STARTUP_PHASE){
+        }else {
             // 1. Gather Inputs
             int currentRatCost = rc.getCurrentRatCost();
             int currentCheese = rc.getAllCheese();
@@ -283,10 +287,6 @@ public class RatKing extends GamePiece {
                                                                                                                             // failsafe
 
             if ((underCap && canAfford) || isDirtCheap) {
-                trySpawnRat(rc, currentLoc, nearbyBots);
-            }
-        }else{
-            if(rc.getCurrentRatCost() <= Constants.BASE_BUILD_RAT){
                 trySpawnRat(rc, currentLoc, nearbyBots);
             }
         }
@@ -372,7 +372,7 @@ public class RatKing extends GamePiece {
             }
         }
         if(Constants.LOG_LINES){
-            rc.setIndicatorString("Chilling. Rat King Number: " + myId + " targLoc: " + targLoc);
+            rc.setIndicatorString("Chilling. Rat King Number: " + myId + " targLoc: " + targLoc + " Current rat spawn cost " + rc.getCurrentRatCost());
         }
     }
 }
