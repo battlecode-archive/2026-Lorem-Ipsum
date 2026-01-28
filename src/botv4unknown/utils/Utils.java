@@ -178,5 +178,24 @@ public class Utils {
         return (int)Math.floor(Math.pow(damage-11,2)) + 1;
     }
 
+    public static boolean isAlignedWithTolerance(MapLocation a, MapLocation b, int tolerance) {
+        // 1. Calculate raw differences
+        int dx = a.x - b.x;
+        int dy = a.y - b.y;
+
+        // 2. Fast absolute value (cheaper than Math.abs in strict bytecode counting)
+        if (dx < 0) dx = -dx;
+        if (dy < 0) dy = -dy;
+
+        // 3. Check Vertical (dx is small) OR Horizontal (dy is small)
+        if (dx <= tolerance || dy <= tolerance) {
+            return true;
+        }
+
+        // 4. Check Diagonal (difference between width and height is small)
+        // We do the subtraction, then check if result is within [-tolerance, tolerance]
+        int diff = dx - dy;
+        return diff >= -tolerance && diff <= tolerance;
+    }
 
 }

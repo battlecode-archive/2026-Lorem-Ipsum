@@ -25,6 +25,7 @@ public class Miner extends BabyRat {
     Memory[] memories = new Memory[Constants.MAX_MEMORY];
     int memoryCheckedEmptyThisRound = 0;
     MapLocation criticalLoc = null;
+    int carryingFor = 0;
 
     public Miner(battlecode.common.RobotController rc) throws GameActionException {
         super(rc, true);
@@ -94,9 +95,10 @@ public class Miner extends BabyRat {
         } else {
             // Only attempt to PICK UP if the enemy is strong
             if(rc.canCarryRat(nearestEnemyInfo.location)){
-                Direction d = goodThrowDir(roundNum);
+                rc.carryRat(nearestEnemyInfo.location);
+                Direction d = goodThrowDir(roundNum, false);
+                carryingFor = 0;
                 if(d != null){
-                    rc.carryRat(nearestEnemyInfo.location);
                     boolean isGood = false;
                     boolean shouldTurn = false;
                     if(!dir.equals(d)){
@@ -114,6 +116,7 @@ public class Miner extends BabyRat {
                         }
                         if(rc.canThrowRat()){
                             rc.throwRat();
+                            System.out.println("Thrown rat!");
                         }
                     }
                 }
@@ -130,32 +133,63 @@ public class Miner extends BabyRat {
          */
     }
 
-    private Direction goodThrowDir(int roundNum){
+    private Direction goodThrowDir(int roundNum, boolean outOfTime){
         /*if(Clock.getBytecodesLeft()<2000){
             return null;
         }*/
-        Direction d = null;
+        int[] scores = new int[Constants.directions.length];
         for(int i =0 ; i< Constants.MAX_MEMORY; i++){
             if(memories[i] == null){
                 break;
             }
             if(!memories[i].isStale(roundNum) && canGoStraight(currentLocation, memories[i].robotLoc, false)){
                 int dSq = currentLocation.distanceSquaredTo(memories[i].robotLoc);
-                if(memories[i].type==UnitType.RAT_KING && dSq <= 49){
-                    d = currentLocation.directionTo(memories[i].robotLoc);
+                if(memories[i].type==UnitType.RAT_KING && dSq <= 49 && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 1)){
+                    Direction d = currentLocation.directionTo(memories[i].robotLoc);
+                    if(d.equals(Direction.CENTER)) continue;
+                    scores[d.ordinal()] += Constants.THROWING_SCORES.ENEMY_RAT_KING;
+                    //find index of d in Constants.directions and fill score with that
                     ///System.out.println("Rat King could throw in dir: " + d + " loc " + memories[i].robotLoc);
                     break;
-                }else if(memories[i].type == UnitType.CAT && dSq <= 36){
-                    d = currentLocation.directionTo(memories[i].robotLoc);
+                }else if(memories[i].type == UnitType.CAT && dSq <= 36 && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 1)){
+                    Direction d = currentLocation.directionTo(memories[i].robotLoc);
+                    if(d.equals(Direction.CENTER)) continue;
+                    scores[d.ordinal()] += Constants.THROWING_SCORES.CAT;
                     break;
                     ///System.out.println("Cat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
-                }else if(memories[i].type == UnitType.BABY_RAT && dSq<=16){
-                    d = currentLocation.directionTo(memories[i].robotLoc);
+                }else if(memories[i].type == UnitType.BABY_RAT && dSq<=16 && memories[i].friend == false && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 0)){
+                    Direction d = currentLocation.directionTo(memories[i].robotLoc);
+                    if(d.equals(Direction.CENTER)) continue;
+                    scores[d.ordinal()] += Constants.THROWING_SCORES.ENEMY_RAT;
                     ///System.out.println("Baby rat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
+                }else if(memories[i].type == UnitType.BABY_RAT && dSq<=16 && memories[i].friend == true && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 0)){
+                    Direction d = currentLocation.directionTo(memories[i].robotLoc);
+                    if(d.equals(Direction.CENTER)) continue;
+                    scores[d.ordinal()] += Constants.THROWING_SCORES.ALLY_RAT;
                 }
             }
         }
-        return d;
+        for(int i =0 ; i < Constants.RAT_KINGS; i++){
+            if(ourRatKing[i] != null && ourRatKing[i].alive){
+                int dSq = currentLocation.distanceSquaredTo(ourRatKing[i].loc);
+                if(dSq <= 49 && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 1)){
+                    Direction d = currentLocation.directionTo(memories[i].robotLoc);
+                    scores[d.ordinal()] += Constants.THROWING_SCORES.ALLY_KING;
+                }
+            }
+        }
+        int bestScore = Integer.MIN_VALUE;
+        int dOrd = -1;
+        for(int i =0; i < scores.length; i++){
+            if(dOrd == -1 || scores[i]>bestScore){
+                dOrd=i;
+                bestScore = scores[i];
+            }
+        }
+        if(outOfTime ||bestScore > Constants.THROWING_SCORES.THROWN_THRESHOLD){
+            return Direction.allDirections()[dOrd];
+        }
+        return null;
     }
 
     public void tick() throws battlecode.common.GameActionException {
@@ -320,9 +354,9 @@ public class Miner extends BabyRat {
             }
         }
         if(rc.getCarrying() != null){
-            if (rc.getCarrying() != null) {
             // do something
-            Direction d = goodThrowDir(ROUND_NUM);
+            carryingFor +=1;
+            Direction d = goodThrowDir(ROUND_NUM, carryingFor >= GameConstants.MAX_CARRY_DURATION-2);
             if(d != null){
                 boolean isGood = false;
                 boolean shouldTurn = false;
@@ -341,10 +375,10 @@ public class Miner extends BabyRat {
                     }
                     if(rc.canThrowRat()){
                         rc.throwRat();
+                        System.out.println("Thrown rat!");
                     }
                 }
             }
-        }
         }
 
         switch (rSTATE) {

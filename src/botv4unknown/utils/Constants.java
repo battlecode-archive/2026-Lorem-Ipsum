@@ -64,8 +64,8 @@ public class Constants {
 
     public static int chaseHealthThreshold = 10; // can be at max X amount less than enemy to chase
 
-    public static final int RAT_KING_MIN_BANK = 700; // Min cheese
-    public static final int RAT_KING_BUFFER_PER_EXISTING = 200; // Extra buffer per existing king
+    public static final int RAT_KING_MIN_BANK = 500; // Min cheese
+    public static final int RAT_KING_BUFFER_PER_EXISTING = 100; // Extra buffer per existing king
     public static final int MINES_TO_SUPPORT_KING = 1; // Mines necessary per king
     public static final int RAT_KING_MIN_POP_COST = 0; // Minimum cost of rat (measuring population) to evolve
     public static final byte RAT_KINGS = 5; // amount of max supported rat kings
@@ -94,6 +94,15 @@ public class Constants {
     public static int KING_STALE_MEMORY = 10; // Turns before king memory is stale
 
     public static int MAX_MEMORY = 20;
+
+    public static class THROWING_SCORES{
+        public static int ENEMY_RAT_KING = 9999;
+        public static int CAT = 9999;
+        public static int ENEMY_RAT = 20;
+        public static int ALLY_RAT = -20;
+        public static int ALLY_KING = -100;
+        public static int THROWN_THRESHOLD = 20;
+    }
 
     /**
      * Call this function at the very start of your RobotPlayer.run()

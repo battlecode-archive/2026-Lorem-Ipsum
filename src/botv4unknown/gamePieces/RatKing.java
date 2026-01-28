@@ -30,6 +30,7 @@ public class RatKing extends GamePiece {
     }
     public RatKing(battlecode.common.RobotController rc, RatKingInfo[] oldRatKingData) throws GameActionException {
         super(rc, true);
+        System.out.println("HI");
         ourRatKing = oldRatKingData;
         updateSharedInformation();
         for (int i = 0; i < Constants.RAT_KINGS; i++) {
