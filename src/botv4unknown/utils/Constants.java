@@ -102,6 +102,7 @@ public class Constants {
         public static int ALLY_RAT = -20;
         public static int ALLY_KING = -100;
         public static int THROWN_THRESHOLD = 20;
+        public static int WALL = 20; 
     }
 
     /**

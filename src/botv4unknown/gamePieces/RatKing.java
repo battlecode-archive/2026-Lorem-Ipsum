@@ -172,7 +172,7 @@ public class RatKing extends GamePiece {
                 }
             }
             MapLocation currentLoc = rc.getLocation();
-            if (target.getType() != UnitType.CAT && canGoStraight(currentLoc, target.location, true)) {
+            if (target.getType() != UnitType.CAT && canGoStraight(currentLoc, target.location, true)==-1) {
                 ReportInfo squeekReport = new ReportInfo();
                 squeekReport.loc = target.location;
                 switch (target.getType()) {
@@ -225,7 +225,7 @@ public class RatKing extends GamePiece {
                                 .distanceSquaredTo(rc.getLocation())) {
                     target = r;
                 }
-                if (r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true)
+                if (r.type == UnitType.BABY_RAT && canGoStraight(currentLoc, r.location, true)==-1
                         && rc.getCurrentRatCost() <= Constants.PANIC_BUILD_RAT) {
                     trySpawnRat(rc, currentLoc, nearbyBots);
                 }
@@ -233,7 +233,7 @@ public class RatKing extends GamePiece {
 
             MapLocation place = Utils.closestCell5x5(rc.getLocation(), target.location);
 
-            if (place != null && canGoStraight(target.location, currentLoc, true)) {
+            if (place != null && canGoStraight(target.location, currentLoc, true)==-1) {
                 if ((target.type == UnitType.CAT ? rc.canPlaceCatTrap(place) : rc.canPlaceRatTrap(place))) {
                     if (target.type == UnitType.CAT) {
                         rc.placeCatTrap(place);

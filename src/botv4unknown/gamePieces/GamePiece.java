@@ -222,9 +222,9 @@ public class GamePiece {
      * @param start         The starting location (usually rc.getLocation())
      * @param end           The target location we want to reach/access
      * @param canBreakDirt  True if the bot can dig through dirt obstacles
-     * @return              true if the path is clear of Walls (and Dirt if we can't break it)
+     * @return              -1 if the path is clear of Walls (and Dirt if we can't break it)
      */
-    public boolean canGoStraight(MapLocation start, MapLocation end, boolean canBreakDirt) {
+    public int canGoStraight(MapLocation start, MapLocation end, boolean canBreakDirt) {
         MapLocation curr = start;
 
         // Limit loop to prevent infinite execution in weird cases, 
@@ -236,25 +236,25 @@ public class GamePiece {
             // We usually treat the target tile as 'accessible' even if memory says dirt/wall
             // because an enemy bot implies it's actually passable (or they are flying).
             if (curr.equals(end)) {
-                return true;
+                return -1;
             }
 
             // Get the next step towards the target
             Direction dir = curr.directionTo(end);
             if (dir == Direction.CENTER) {
-                return true; // We are already there
+                return -1; // We are already there
             }
 
             curr = curr.add(dir);
 
             // Don't check the target tile itself for obstacles, just the path *to* it.
             if (curr.equals(end)) {
-                return true;
+                return -1;
             }
 
             // Check bounds just in case
             if (!Utils.inBounds(curr.x, curr.y, mapHeight, mapWidth)) {
-                return false;
+                return curr.distanceSquaredTo(start);
             }
 
             // Check memory
@@ -262,15 +262,15 @@ public class GamePiece {
             byte state = tileState[idx];
 
             if (state == Constants.tileStates.WALL) {
-                return false;
+                return curr.distanceSquaredTo(start);
             }
             if (state == Constants.tileStates.DIRT && !canBreakDirt) {
-                return false;
+                return curr.distanceSquaredTo(start);
             }
             // If state is PASSABLE or 0 (unknown), we continue.
         }
 
-        return false; // Should logically not be reached if maxDist is sufficient
+        return curr.distanceSquaredTo(start); // Should logically not be reached if maxDist is sufficient
     }
     
     public void updateSharedInformation() throws GameActionException{

@@ -138,34 +138,51 @@ public class Miner extends BabyRat {
             return null;
         }*/
         int[] scores = new int[Constants.directions.length];
+        int[] distances = new int[Constants.directions.length];
+        for(int i = 0; i < distances.length;i++){
+            distances[i]=-1;
+        }
+        Direction[] ALL_DIRECTIONS = Direction.allDirections();
+        /*for(int i = 0; i < ALL_DIRECTIONS.length-1; i++){// -1 bc we don't want to include Direction.CENTER
+            int dVal = canGoStraight(currentLocation, currentLocation.translate(ALL_DIRECTIONS[i].dx*5, ALL_DIRECTIONS[i].dy*5), false);    
+            if( dVal != -1){
+                scores[ALL_DIRECTIONS[i].ordinal()] = Constants.THROWING_SCORES.WALL;
+                distances[ALL_DIRECTIONS[i].ordinal()] = dVal;
+            }
+        }*/
+        
         for(int i =0 ; i< Constants.MAX_MEMORY; i++){
             if(memories[i] == null){
                 break;
             }
-            if(!memories[i].isStale(roundNum) && canGoStraight(currentLocation, memories[i].robotLoc, false)){
-                int dSq = currentLocation.distanceSquaredTo(memories[i].robotLoc);
+            int dSq = currentLocation.distanceSquaredTo(memories[i].robotLoc);
+            if(!memories[i].isStale(roundNum) && canGoStraight(currentLocation, memories[i].robotLoc, false)==-1 && dSq > 2){
                 if(memories[i].type==UnitType.RAT_KING && dSq <= 49 && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 1)){
                     Direction d = currentLocation.directionTo(memories[i].robotLoc);
                     if(d.equals(Direction.CENTER)) continue;
-                    scores[d.ordinal()] += Constants.THROWING_SCORES.ENEMY_RAT_KING;
+                    if(dSq >= distances[d.ordinal()] && distances[d.ordinal()] != -1) continue;
+                    scores[d.ordinal()] = Constants.THROWING_SCORES.ENEMY_RAT_KING;
                     //find index of d in Constants.directions and fill score with that
                     ///System.out.println("Rat King could throw in dir: " + d + " loc " + memories[i].robotLoc);
                     break;
                 }else if(memories[i].type == UnitType.CAT && dSq <= 36 && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 1)){
                     Direction d = currentLocation.directionTo(memories[i].robotLoc);
                     if(d.equals(Direction.CENTER)) continue;
-                    scores[d.ordinal()] += Constants.THROWING_SCORES.CAT;
+                    if(dSq >= distances[d.ordinal()] && distances[d.ordinal()] != -1) continue;
+                    scores[d.ordinal()] = Constants.THROWING_SCORES.CAT;
                     break;
                     ///System.out.println("Cat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
                 }else if(memories[i].type == UnitType.BABY_RAT && dSq<=16 && memories[i].friend == false && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 0)){
                     Direction d = currentLocation.directionTo(memories[i].robotLoc);
                     if(d.equals(Direction.CENTER)) continue;
-                    scores[d.ordinal()] += Constants.THROWING_SCORES.ENEMY_RAT;
+                    if(dSq >= distances[d.ordinal()] && distances[d.ordinal()] != -1) continue;
+                    scores[d.ordinal()] = Constants.THROWING_SCORES.ENEMY_RAT;
                     ///System.out.println("Baby rat could throw in dir: " + d+ " loc " + memories[i].robotLoc);
                 }else if(memories[i].type == UnitType.BABY_RAT && dSq<=16 && memories[i].friend == true && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 0)){
                     Direction d = currentLocation.directionTo(memories[i].robotLoc);
                     if(d.equals(Direction.CENTER)) continue;
-                    scores[d.ordinal()] += Constants.THROWING_SCORES.ALLY_RAT;
+                    if(dSq >= distances[d.ordinal()] && distances[d.ordinal()] != -1) continue;
+                    scores[d.ordinal()] = Constants.THROWING_SCORES.ALLY_RAT;
                 }
             }
         }
@@ -174,6 +191,8 @@ public class Miner extends BabyRat {
                 int dSq = currentLocation.distanceSquaredTo(ourRatKing[i].loc);
                 if(dSq <= 49 && Utils.isAlignedWithTolerance(currentLocation, memories[i].robotLoc, 1)){
                     Direction d = currentLocation.directionTo(memories[i].robotLoc);
+                    if(d.equals(Direction.CENTER)) continue; 
+                    if(dSq >= distances[d.ordinal()] && distances[d.ordinal()] != -1) continue;
                     scores[d.ordinal()] += Constants.THROWING_SCORES.ALLY_KING;
                 }
             }
@@ -181,14 +200,17 @@ public class Miner extends BabyRat {
         int bestScore = Integer.MIN_VALUE;
         int dOrd = -1;
         for(int i =0; i < scores.length; i++){
+            System.out.println("Direction: " + ALL_DIRECTIONS[i] + " ordinal: " + ALL_DIRECTIONS[i].ordinal() + " SCORE: " + scores[i]);
             if(dOrd == -1 || scores[i]>bestScore){
                 dOrd=i;
                 bestScore = scores[i];
             }
         }
-        if(outOfTime ||bestScore > Constants.THROWING_SCORES.THROWN_THRESHOLD){
-            return Direction.allDirections()[dOrd];
+        if(outOfTime ||bestScore >= Constants.THROWING_SCORES.THROWN_THRESHOLD){
+            System.out.println("Chosen direction: " + ALL_DIRECTIONS[dOrd]);
+            return ALL_DIRECTIONS[dOrd];
         }
+        System.out.println("No direction chosen");
         return null;
     }
 
@@ -228,7 +250,7 @@ public class Miner extends BabyRat {
                     break;
             }
             int dist = currentLocation.distanceSquaredTo(bob.loc);
-            if ((bob.type == 3 || (bob.type == 2 && rSTATE == Constants.BABY_STATES.SCOUT)) && canGoStraight(currentLocation, bob.loc, canBreakDirt)
+            if ((bob.type == 3 || (bob.type == 2 && rSTATE == Constants.BABY_STATES.SCOUT)) && canGoStraight(currentLocation, bob.loc, canBreakDirt)==-1
                     && (currentDefenceDist == -1 || dist < currentDefenceDist)) {
                 targLoc = bob.loc;
                 currentDefenceDist = dist;
@@ -251,7 +273,7 @@ public class Miner extends BabyRat {
             for (RobotInfo bot : nearbyBots) {
                 if (bot.type == UnitType.CAT) {
                     int dist = currentLocation.distanceSquaredTo(bot.location);
-                    if (dist <= nearestEnemyDist && canGoStraight(currentLocation, bot.location, canBreakDirt)) {
+                    if (dist <= nearestEnemyDist && canGoStraight(currentLocation, bot.location, canBreakDirt)==-1) {
                         rSTATE = Constants.BABY_STATES.CAT;
                         nearestEnemyInfo = bot;
                         nearestEnemyDist = dist;
@@ -267,7 +289,7 @@ public class Miner extends BabyRat {
                         (
                             dist < nearestEnemyDist && (rSTATE != Constants.BABY_STATES.REPORT) && 
                             bot.health <= rc.getHealth() + Constants.chaseHealthThreshold
-                        )) && canGoStraight(currentLocation, bot.location, true) 
+                        )) && canGoStraight(currentLocation, bot.location, true) ==-1
                     ) {
                         rSTATE = Constants.BABY_STATES.ATTAK;
                         nearestEnemyInfo = bot;
@@ -305,7 +327,7 @@ public class Miner extends BabyRat {
                             rc.pickUpCheese(theLoc, toPick);
                             maxPickAmount -= mapInfo.getCheeseAmount();
                             rawCheese += toPick;
-                        } else if (canGoStraight(currentLocation, theLoc, canBreakDirt)) {
+                        } else if (canGoStraight(currentLocation, theLoc, canBreakDirt)==-1) {
                             int a = theLoc.distanceSquaredTo(currentLocation);
                             if (cheeseDistSq == -1 || a < cheeseDistSq) {
                                 cheeseTarget = theLoc;
