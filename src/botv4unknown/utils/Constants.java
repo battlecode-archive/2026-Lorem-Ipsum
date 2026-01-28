@@ -48,6 +48,7 @@ public class Constants {
     public static int RAT_SAFETY_THRESHOLD = 750;
     public static int MINE_DIRT_THRESHHOLD = 250;
     public static int BASE_BUILD_RAT = 50;
+    public static int EXPLORE_BUILD_RAT = 30;
     public static int PANIC_BUILD_RAT = 30;
     public static int DIRT_CHEAP_RAT = 10;
     public static int MINE_BONUS = 10; // How much to add to max cost per mine
@@ -58,7 +59,6 @@ public class Constants {
     public static int EXTRA_BUILD = 1000;
     public static int MAX_RAW_CHEESE = 100;
     public static int MINE_SATURATION_POINT = 5;
-    public static int STARTUP_PHASE = 100; //Wait this many rounds before applying dynamic economoy (wait to stabalize)
     public static int INFINITE_BUILD = 1200;
 
     public static int chaseHealthThreshold = 10; // can be at max X amount less than enemy to chase
@@ -68,7 +68,7 @@ public class Constants {
     public static final int MINES_TO_SUPPORT_KING = 1; // Mines necessary per king
     public static final int RAT_KING_MIN_POP_COST = 0; // Minimum cost of rat (measuring population) to evolve
     public static final byte RAT_KINGS = 5; // amount of max supported rat kings
-    public static int SPAWN_NEWKING = 700; // Round num
+    public static int SPAWN_NEWKING = 500; // Round num
     public static int RAT_KING_MOVE_DIST = 30; // Distance (squared) that a rat king will move to a cheese mine
     public static int RAT_KING_CRITICAL_THRESHOLD = 50; // health for a rat king to be considered critical.
     public static int MAX_MESSAGES_READ = 10;

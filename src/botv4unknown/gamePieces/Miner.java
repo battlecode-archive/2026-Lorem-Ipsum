@@ -167,6 +167,7 @@ public class Miner extends BabyRat {
         Message[] messages = rc.readSqueaks(rc.getRoundNum() - 1);
         boolean goingToCritical = false;
         int friends = 0;
+        boolean responding = false;
         for (int i = 0; i < Math.min(messages.length, Constants.MAX_MESSAGES_READ); i++) {
             friends += 1;
             MapLocation source = messages[i].getSource();
@@ -197,6 +198,7 @@ public class Miner extends BabyRat {
                     && (currentDefenceDist == -1 || dist < currentDefenceDist)) {
                 targLoc = bob.loc;
                 currentDefenceDist = dist;
+                responding = true;
             }
         }
         if (dir == Direction.CENTER) {
@@ -500,7 +502,7 @@ public class Miner extends BabyRat {
                         break;
                 }
                 rc.squeak(r.encode());
-            }else{
+            }else if(responding){
                 rc.squeak(0);
             }
         }

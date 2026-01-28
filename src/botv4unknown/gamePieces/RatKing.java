@@ -161,7 +161,6 @@ public class RatKing extends GamePiece {
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);
         if (threats.length > 0) {
-
             // 1. Attack highest priority target
             RobotInfo target = threats[0];
             for (RobotInfo r : threats) {
@@ -249,8 +248,8 @@ public class RatKing extends GamePiece {
         MapLocation c = rc.getLocation();
         writeLocation(c);
         MapLocation currentLoc = rc.getLocation();
-        if(rc.getRoundNum() <= Constants.STARTUP_PHASE){
-            if(rc.getCurrentRatCost() <= Constants.BASE_BUILD_RAT){
+        if(mineI == 0){ //if no mines
+            if(rc.getCurrentRatCost() <= Constants.EXPLORE_BUILD_RAT){
                 trySpawnRat(rc, currentLoc, nearbyBots);
             }
         }else if(rc.getAllCheese() > Constants.INFINITE_BUILD){
