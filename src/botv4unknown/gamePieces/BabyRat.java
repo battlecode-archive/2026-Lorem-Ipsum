@@ -20,113 +20,70 @@ public class BabyRat extends GamePiece {
     }
 
     // ------------------------------------------------------------------------
-    // NAVIGATION VARIABLES
-    // ------------------------------------------------------------------------
-    private boolean bugging = false;
-    private Direction bugWallDir;
-    private boolean bugClockwise;
-    private int bestBugDist = Integer.MAX_VALUE;
-    private MapLocation bugStartLoc;
-    private Direction bugStartWallDir;
-    private int bugLoopCooldown = 0;
-    
-    private MapLocation bugTarget = null;
-    private int stuckCount = 0;
+// NAVIGATION VARIABLES
+// ------------------------------------------------------------------------
+private boolean bugging = false;
+private Direction bugWallDir;         // The direction of the wall we are hugging relative to us
+private boolean bugClockwise = true;  // Chirality of wall following
+private int bestBugDist = Integer.MAX_VALUE; // Closest distance to target achieved so far
+private MapLocation bugStartLoc;      // Where we started bugging (for loop detection)
+private Direction bugStartWallDir;    // Wall dir when we started (for loop detection)
+private int bugLoopCooldown = 0;      // Cooldown to prevent rapid chirality flipping
+private MapLocation bugTarget = null; // The cached target location
+private int stuckCount = 0;           // Failsafe for stuck units
 
-    // ------------------------------------------------------------------------
-    // MOVEMENT CONTROLLER
-    // ------------------------------------------------------------------------
-    public void moveToTarget(MapLocation target) throws GameActionException {
-        if (!rc.isMovementReady()) return;
-        currentLocation = rc.getLocation();
+// ------------------------------------------------------------------------
+// MOVEMENT CONTROLLER
+// ------------------------------------------------------------------------
+public void moveToTarget(MapLocation target) throws GameActionException {
+    if (!rc.isMovementReady()) return;
+    currentLocation = rc.getLocation();
 
-        // 1. ARRIVAL LOGIC
-        if (currentLocation.equals(target)){
-            Direction toCenter = currentLocation.directionTo(new MapLocation(mapWidth/2, mapHeight/2));
-            if(dir != toCenter && rc.canTurn(toCenter)) rc.turn(toCenter);
-            return;
-        }
+    // 1. ARRIVAL LOGIC
+    if (currentLocation.equals(target)) {
+        // Optional: Face center if idle at target
+        Direction toCenter = currentLocation.directionTo(new MapLocation(mapWidth / 2, mapHeight / 2));
+        if (dir != toCenter && rc.canTurn(toCenter)) rc.turn(toCenter);
+        return;
+    }
 
-        // 2. TARGET RESET LOGIC
-        if (bugTarget == null || !bugTarget.equals(target)) {
-            bugging = false;
-            bugTarget = target;
-            stuckCount = 0;
-            bestBugDist = Integer.MAX_VALUE;
-        }
+    // 2. TARGET UPDATE LOGIC ("Sticky" Target)
+    // We only reset the bugging state if the target moves SIGNIFICANTLY (distSq > 2).
+    // If it moves 1-2 tiles (normal unit movement), we update the coord but keep bugging.
+    boolean targetChanged = (bugTarget == null) || !bugTarget.equals(target);
+    boolean majorChange = (bugTarget == null) || bugTarget.distanceSquaredTo(target) > Constants.KING_MOVEMENT_TOLERANCE;
 
-        Direction toTarget = currentLocation.directionTo(target);
+    if (majorChange) {
+        // Full Reset
+        bugging = false;
+        bugTarget = target;
+        stuckCount = 0;
+        bestBugDist = Integer.MAX_VALUE;
+    } else if (targetChanged) {
+        // Minor update: Keep bugging, just update coordinate
+        bugTarget = target;
+        // Optimization: If target moved closer to us, update bestBugDist to reflect new reality
+        // This prevents us from circling a wall unnecessarily if the target walked up to it.
         int currDist = currentLocation.distanceSquaredTo(target);
+        if (currDist < bestBugDist) bestBugDist = currDist;
+    }
 
-        // =======================
-        // NON-BUGGING STATE
-        // =======================
-        if (!bugging) {
-            // STEP A: Local BFS (Keep as is)
-            /*Direction bfsMove = getLocalBFSOneStep(target);
-            if (bfsMove != null) {
-                if (moveOrDig(bfsMove)) {
-                    stuckCount = 0;
-                    return;
-                }
-            }*/
+    int currDist = currentLocation.distanceSquaredTo(target);
+    Direction toTarget = currentLocation.directionTo(target);
 
-            // STEP B: Greedy with Diagonals
-            // FIX: Instead of checking only 'toTarget', check toTarget AND its immediate diagonals.
-            // If the direct path is blocked, the adjacent diagonals often still reduce distance.
-            Direction[] tryDirs = { toTarget, toTarget.rotateLeft(), toTarget.rotateRight() };
-            
-            for (Direction d : tryDirs) {
-                // Check if we can enter AND if this move actually makes us closer to target
-                if (canEnter(d)) {
-                    int newDist = currentLocation.add(d).distanceSquaredTo(target);
-                    if (newDist < currDist) {
-                        if (moveOrDig(d)) {
-                            stuckCount = 0;
-                            return;
-                        }
-                    }
-                }
-            }
+    // =======================
+    // NON-BUGGING STATE (Greedy)
+    // =======================
+    if (!bugging) {
+        // Try Direct and Diagonal paths
+        // We prefer the direct direction, then the diagonals.
+        Direction[] tryDirs = { toTarget, toTarget.rotateLeft(), toTarget.rotateRight() };
 
-            // STEP C: Activate Bug Mode
-            bugging = true;
-            bugStartLoc = currentLocation;
-            bestBugDist = currDist;
-            bugClockwise = rng.nextBoolean(); 
-            
-            if (rc.canTurn(toTarget)) rc.turn(toTarget); 
-            
-            bugWallDir = bugClockwise ? toTarget.rotateLeft() : toTarget.rotateRight();
-            bugStartWallDir = bugWallDir;
-            bugLoopCooldown = 3; 
-        }
-
-        // =======================
-        // BUGGING STATE
-        // =======================
-        if (bugLoopCooldown > 0) {
-            bugLoopCooldown--;
-        } else if (currentLocation.equals(bugStartLoc) && bugWallDir == bugStartWallDir) {
-            bugClockwise = !bugClockwise;
-            bestBugDist = currentLocation.distanceSquaredTo(target); 
-            bugStartLoc = currentLocation;
-            bugStartWallDir = bugWallDir;
-            bugLoopCooldown = 3;
-        }
-
-        Direction greedy = currentLocation.directionTo(target);
-
-        // Try to break out (FIX: Added diagonal checks here too)
-        // If we find ANY opening closer than our bestBugDist, take it and stop bugging.
-        Direction[] breakoutDirs = { greedy, greedy.rotateLeft(), greedy.rotateRight() };
-        
-        for (Direction d : breakoutDirs) {
+        for (Direction d : tryDirs) {
             if (canEnter(d)) {
-                int dist = currentLocation.add(d).distanceSquaredTo(target);
-                if (dist < bestBugDist) {
+                // Only move if it actually makes us closer
+                if (currentLocation.add(d).distanceSquaredTo(target) < currDist) {
                     if (moveOrDig(d)) {
-                        bugging = false; 
                         stuckCount = 0;
                         return;
                     }
@@ -134,19 +91,77 @@ public class BabyRat extends GamePiece {
             }
         }
 
-        // Follow Wall
-        boolean moved = followWall(target);
+        // If we are here, we are blocked. Initialize Bug Mode.
+        bugging = true;
+        bugStartLoc = currentLocation;
+        bestBugDist = currDist;
+        
+        // Randomize initial direction slightly to prevent all units from clustering same side
+        bugClockwise = rng.nextBoolean(); 
+        
+        // Initial wall direction is usually orthogonal to target direction
+        bugWallDir = bugClockwise ? toTarget.rotateLeft() : toTarget.rotateRight();
+        bugStartWallDir = bugWallDir;
+        bugLoopCooldown = 3; 
+        
+        // Face the wall to start trace? Optional, but often helps.
+        if (rc.canTurn(toTarget)) rc.turn(toTarget);
+    }
 
-        if (!moved) {
-            stuckCount++;
-            if (stuckCount > 2) {
-                bugging = false;
-                stuckCount = 0;
+    // =======================
+    // BUGGING STATE
+    // =======================
+    
+    // LOOP DETECTION
+    // If we return to where we started bugging with the same wall reference, we are stuck in a loop.
+    if (bugLoopCooldown > 0) {
+        bugLoopCooldown--;
+    } else if (currentLocation.equals(bugStartLoc) && bugWallDir == bugStartWallDir) {
+        // Flip chirality and reset loop cooldown
+        bugClockwise = !bugClockwise;
+        bestBugDist = currDist; 
+        bugStartLoc = currentLocation;
+        bugStartWallDir = bugWallDir; // We will have a new wallDir after moving, but reset for now
+        bugLoopCooldown = 5;
+    }
+
+    // BREAKOUT CHECK
+    // Look for ANY valid neighbor that is closer to target than our bestBugDist.
+    // We check diagonals too, as they might provide the squeeze needed to escape.
+    Direction greedy = currentLocation.directionTo(target);
+    Direction[] breakoutDirs = { greedy, greedy.rotateLeft(), greedy.rotateRight(), greedy.rotateLeft().rotateLeft(), greedy.rotateRight().rotateRight() };
+    
+    for (Direction d : breakoutDirs) {
+        if (canEnter(d)) {
+            int potentialDist = currentLocation.add(d).distanceSquaredTo(target);
+            // Strict inequality ensures we only leave the wall if we are strictly making progress
+            if (potentialDist < bestBugDist) {
+                if (moveOrDig(d)) {
+                    // Success! We found a path closer than the wall required.
+                    bugging = false;
+                    stuckCount = 0;
+                    return;
+                }
             }
-        } else {
-            stuckCount = 0;
         }
     }
+
+    // FOLLOW WALL
+    // If we can't break out, hug the wall.
+    boolean moved = followWall(target);
+
+    if (!moved) {
+        stuckCount++;
+        // If we can't move for several turns, we might be wedged. Reset to force a fresh path calculation.
+        if (stuckCount > 3) {
+            bugging = false;
+            stuckCount = 0;
+            bugClockwise = !bugClockwise; // Try other way next time
+        }
+    } else {
+        stuckCount = 0;
+    }
+}
     // ------------------------------------------------------------------------
     // SMART MOVEMENT & STRAFING
     // ------------------------------------------------------------------------

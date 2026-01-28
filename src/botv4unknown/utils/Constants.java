@@ -60,6 +60,7 @@ public class Constants {
     public static int MAX_RAW_CHEESE = 100;
     public static int MINE_SATURATION_POINT = 5;
     public static int INFINITE_BUILD = 1200;
+    public static int KING_MOVEMENT_TOLERANCE = 4;//Movement tolerance before bugnav resets (especially when following kings)
 
     public static int chaseHealthThreshold = 10; // can be at max X amount less than enemy to chase
 
