@@ -98,8 +98,8 @@ public class Constants {
     public static class THROWING_SCORES{
         public static int ENEMY_RAT_KING = 9999;
         public static int CAT = 9999;
-        public static int ENEMY_RAT = 20;
-        public static int ALLY_RAT = -20;
+        public static int ENEMY_RAT = 40;
+        public static int ALLY_RAT = -40;
         public static int ALLY_KING = -100;
         public static int THROWN_THRESHOLD = 20;
         public static int WALL = 20; 

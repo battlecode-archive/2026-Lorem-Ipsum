@@ -116,7 +116,7 @@ public class Miner extends BabyRat {
                         }
                         if(rc.canThrowRat()){
                             rc.throwRat();
-                            System.out.println("Thrown rat!");
+                            //System.out.println("Thrown rat!");
                         }
                     }
                 }
@@ -143,13 +143,13 @@ public class Miner extends BabyRat {
             distances[i]=-1;
         }
         Direction[] ALL_DIRECTIONS = Direction.allDirections();
-        /*for(int i = 0; i < ALL_DIRECTIONS.length-1; i++){// -1 bc we don't want to include Direction.CENTER
+        for(int i = 0; i < ALL_DIRECTIONS.length-1; i++){// -1 bc we don't want to include Direction.CENTER
             int dVal = canGoStraight(currentLocation, currentLocation.translate(ALL_DIRECTIONS[i].dx*5, ALL_DIRECTIONS[i].dy*5), false);    
             if( dVal != -1){
                 scores[ALL_DIRECTIONS[i].ordinal()] = Constants.THROWING_SCORES.WALL;
                 distances[ALL_DIRECTIONS[i].ordinal()] = dVal;
             }
-        }*/
+        }
         
         for(int i =0 ; i< Constants.MAX_MEMORY; i++){
             if(memories[i] == null){
@@ -200,17 +200,17 @@ public class Miner extends BabyRat {
         int bestScore = Integer.MIN_VALUE;
         int dOrd = -1;
         for(int i =0; i < scores.length; i++){
-            System.out.println("Direction: " + ALL_DIRECTIONS[i] + " ordinal: " + ALL_DIRECTIONS[i].ordinal() + " SCORE: " + scores[i]);
+            //System.out.println("Direction: " + ALL_DIRECTIONS[i] + " ordinal: " + ALL_DIRECTIONS[i].ordinal() + " SCORE: " + scores[i]);
             if(dOrd == -1 || scores[i]>bestScore){
                 dOrd=i;
                 bestScore = scores[i];
             }
         }
         if(outOfTime ||bestScore >= Constants.THROWING_SCORES.THROWN_THRESHOLD){
-            System.out.println("Chosen direction: " + ALL_DIRECTIONS[dOrd]);
+            //System.out.println("Chosen direction: " + ALL_DIRECTIONS[dOrd]);
             return ALL_DIRECTIONS[dOrd];
         }
-        System.out.println("No direction chosen");
+        //System.out.println("No direction chosen");
         return null;
     }
 
@@ -397,7 +397,7 @@ public class Miner extends BabyRat {
                     }
                     if(rc.canThrowRat()){
                         rc.throwRat();
-                        System.out.println("Thrown rat!");
+                        //System.out.println("Thrown rat!");
                     }
                 }
             }
