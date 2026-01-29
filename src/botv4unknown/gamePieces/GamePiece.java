@@ -275,20 +275,18 @@ public class GamePiece {
     
     public void updateSharedInformation() throws GameActionException{
         this.currentLocation = rc.getLocation();
-        if(!isRatKing){
-            for(int i = 0; i < Constants.RAT_KINGS; i++){
-                int roundPong = readArray(i*Constants.RAT_KING_BIT_SIZE+13, 1);
-                if(roundPong == ourRatKing[i].lastRound){//dead
-                    ourRatKing[i].alive = false;
-                }else{
-                    ourRatKing[i].alive = true;
-                    ourRatKing[i].lastRound = roundPong;
-                }
-                if(ourRatKing[i].alive == true){
-                    MapLocation e = new MapLocation(readArray(i*Constants.RAT_KING_BIT_SIZE, 6), readArray(i*Constants.RAT_KING_BIT_SIZE+6, 6));
-                    ourRatKing[i].loc=e;
-                    ourRatKing[i].critical = readArray(i*Constants.RAT_KING_BIT_SIZE+12, 1)==1;
-                }
+        for(int i = 0; i < Constants.RAT_KINGS; i++){
+            int roundPong = readArray(i*Constants.RAT_KING_BIT_SIZE+13, 1);
+            if(roundPong == ourRatKing[i].lastRound){//dead
+                ourRatKing[i].alive = false;
+            }else{
+                ourRatKing[i].alive = true;
+                ourRatKing[i].lastRound = roundPong;
+            }
+            if(ourRatKing[i].alive == true){
+                MapLocation e = new MapLocation(readArray(i*Constants.RAT_KING_BIT_SIZE, 6), readArray(i*Constants.RAT_KING_BIT_SIZE+6, 6));
+                ourRatKing[i].loc=e;
+                ourRatKing[i].critical = readArray(i*Constants.RAT_KING_BIT_SIZE+12, 1)==1;
             }
         }
         for(int i = 0; i < 50; i++){

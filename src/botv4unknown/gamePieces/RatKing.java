@@ -157,8 +157,6 @@ public class RatKing extends GamePiece {
         handleMap(mapInfos, -1);
         updateSharedInformation();
 
-
-
         RobotInfo[] nearbyBots = rc.senseNearbyRobots();
         RobotInfo[] threats = Utils.filterThreats(nearbyBots, myTeam);
         if (threats.length > 0) {
