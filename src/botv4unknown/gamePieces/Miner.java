@@ -266,6 +266,7 @@ public class Miner extends BabyRat {
         handleMap(mapInfos, 99999);
         int rawCheese = rc.getRawCheese();
         boolean enemyInSight = false;
+        int enemies = 0;
         if(rSTATE != Constants.BABY_STATES.CRITICAL){
             RobotInfo[] nearbyBots = rc.senseNearbyRobots();
             int nearestEnemyDist = Integer.MAX_VALUE;
@@ -295,10 +296,13 @@ public class Miner extends BabyRat {
                         nearestEnemyInfo = bot;
                         nearestEnemyDist = (nearestEnemyInfo.getType() == UnitType.RAT_KING ? 0 : dist);
                         timeAttacking = 0;
+                        enemies++;
                         // attemptAttack(nearestEnemyInfo);
                     }
                     addMem(ROUND_NUM, bot.location, bot.getType(), false);
                     enemyInSight = true;
+                }else{
+                    friends +=1;
                 }
             }
 
@@ -515,14 +519,19 @@ public class Miner extends BabyRat {
                 break;
 
             case Constants.BABY_STATES.ATTAK:
-                timeAttacking += 1;
+                timeAttacking += 1;    
                 if (timeAttacking > Constants.MAX_ATTACK_TIME || nearestEnemyInfo == null) {
                     timeAttacking = 0;
                     rSTATE = Constants.BABY_STATES.SCOUT;
                     setTarget();
-                } else {
-                    runAttackSequence(ROUND_NUM);
+                    break;
                 }
+                if(enemies > friends + 3){
+                    Direction runDir = nearestEnemyInfo.location.directionTo(currentLocation);
+                    moveOrDig(runDir);
+                }
+                runAttackSequence(ROUND_NUM);
+
                 break;
             case Constants.BABY_STATES.REPORT:
                 moveToTarget(dearestKing);

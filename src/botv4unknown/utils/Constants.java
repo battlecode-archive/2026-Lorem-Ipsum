@@ -76,6 +76,7 @@ public class Constants {
     
     public static int CAT_CHASE_DISTANCE = 9; //dist square for rat to chase cat
 
+    public static int ENEMY_CLEARANCE = 2;
     
     public static int SCOUT_CAT_LURE = 10;
     public static int SCOUT_BORDER_DIST = 5;
