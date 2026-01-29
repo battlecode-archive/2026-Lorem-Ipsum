@@ -386,7 +386,7 @@ public class GamePiece {
         // 2. Decide: Mine or Scout?
         boolean shouldMine = (rng.nextDouble() < chanceToMine);
 
-        if (isRatKing || shouldMine) {
+        if (shouldMine) {
             // --- MINING LOGIC (Your original "if" block) ---
             MapLocation randomNearby = null;
             MapLocation absoluteClosest = null;

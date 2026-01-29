@@ -212,6 +212,7 @@ public class RatKing extends GamePiece {
                 Direction moveDir = bugEscape(rc, escape);
                 if (moveDir != Direction.CENTER && rc.canMove(moveDir)) {
                     rc.move(moveDir);
+                    currentLoc.add(moveDir);
                     movedOrDug = true;
                 }
             }
@@ -357,22 +358,72 @@ public class RatKing extends GamePiece {
             Direction d = rc.getLocation().directionTo(RAT_KING_NEW_CHEESE_LOC);
             Direction moveDir = bugEscape(rc, d);
             if (moveDir != Direction.CENTER) {
+                currentLoc.add(moveDir);
                 rc.move(moveDir);
             }
         }else if (targLoc != null) {
             if (rc.getLocation().distanceSquaredTo(targLoc) > Constants.RAT_KING_MOVE_DIST) {
                 Direction d = rc.getLocation().directionTo(targLoc);
-                /*if(rc.canMove(d)){
-                    rc.move(d);
-                }*/
                 Direction moveDir = bugEscape(rc, d);
                 if (moveDir != Direction.CENTER) {
+                    currentLoc.add(moveDir);
                     rc.move(moveDir);
                 }
             }
         }
         if(Constants.LOG_LINES){
             rc.setIndicatorString("Chilling. Rat King Number: " + myId + " targLoc: " + targLoc + " Current rat spawn cost " + rc.getCurrentRatCost());
+        }
+    }
+
+    @Override
+    public void setTarget() {
+        if (mineI == 0) return;
+        if (mineI == 1) {
+            targLoc = mines[0];
+            return;
+        }
+
+        // 1. Calculate how many kings are near each mine
+        int[] numNear = new int[mineI];
+        for (int i = 0; i < mineI; i++) {
+            for (int j = 0; j < Constants.RAT_KINGS; j++) {
+                if (j == myId) continue; // Don't count yourself
+                if(ourRatKing[j] == null) continue;
+                if(!ourRatKing[j].alive) continue;
+                // Check if this other rat king is within range of the mine
+                if (ourRatKing[j].loc.distanceSquaredTo(mines[i]) <= Constants.RAT_KING_MOVE_DIST) {
+                    numNear[i]++;
+                }
+            }
+        }
+
+        // 2. Select the mine with the LOWEST count
+        int bestIndex = -1;
+        int minCount = Integer.MAX_VALUE;
+        int closestDist = Integer.MAX_VALUE;
+
+        for (int i = 0; i < mineI; i++) {
+            int currentDist = currentLocation.distanceSquaredTo(mines[i]);
+
+            // Logic: found a mine with FEWER kings
+            if (numNear[i] < minCount) {
+                minCount = numNear[i];
+                bestIndex = i;
+                closestDist = currentDist;
+            } 
+            // Logic: found a mine with SAME amount of kings, but CLOSER to me
+            else if (numNear[i] == minCount) {
+                if (currentDist < closestDist) {
+                    bestIndex = i;
+                    closestDist = currentDist;
+                }
+            }
+        }
+
+        // 3. Set the target
+        if (bestIndex != -1) {
+            targLoc = mines[bestIndex];
         }
     }
 }
