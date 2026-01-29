@@ -365,6 +365,7 @@ public void moveToTarget(MapLocation target) throws GameActionException {
                 }
             }
         }
+        if(numRatKings >= Constants.RAT_KINGS) return;
         if(!(hasCritical && numRatKings == 1)){
             if (rc.getRoundNum() < Constants.SPAWN_NEWKING) return;
             if (mineI < (numRatKings * Constants.MINES_TO_SUPPORT_KING)) {
@@ -424,7 +425,7 @@ public void moveToTarget(MapLocation target) throws GameActionException {
                 rSTATE = Constants.BABY_STATES.CRITICAL;
             }
         }
-        if (numRatKings < Constants.RAT_KINGS && rc.canBecomeRatKing()) {
+        if (rc.canBecomeRatKing()) {
             rc.becomeRatKing();
         }
     }
