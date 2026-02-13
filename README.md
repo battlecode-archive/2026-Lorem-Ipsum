@@ -1,4 +1,9 @@
-# Battlecode 2025 Scaffold - Java
+# Battlecode 2026 Bot - Lorem Ipsum
+This is the code for Lorem Ipsum's (15th place finalist) bot for the 2026 BattleCode tournament. Refer to to [our postmortem.](https://github.com/Coderz75/BattleCode2026/blob/master/Battlecode_2026_Post_mortem.pdf)
+
+
+___
+Information about the BattleCode scaffold (I used the 2025 one rather than the 2026 one this year since it came out earlier):
 
 This is the Battlecode 2025 Java scaffold, containing an `examplefuncsplayer`. Read https://play.battlecode.org/bc25java/quick_start !
 
